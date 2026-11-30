@@ -112,7 +112,10 @@ function renderCalendar() {
     } else {
       btn.disabled = true;
       btn.className = workshop ? 'full' : '';
-      if (workshop) btn.setAttribute('aria-label', `${fmtLong.format(new Date(y, m, d))}, completo`);
+      if (workshop) {
+        btn.replaceChildren(Object.assign(document.createElement('span'), { textContent: String(d) }), Object.assign(document.createElement('small'), { textContent: 'Lleno' }));
+        btn.setAttribute('aria-label', `${fmtLong.format(new Date(y, m, d))}, completo`);
+      }
     }
     days.append(btn);
   }

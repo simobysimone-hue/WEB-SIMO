@@ -89,9 +89,14 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 .cal-days button.available{border-color:#111;color:#111;background:#F6F5F3;cursor:pointer}
 .cal-days button.available:hover{background:#5E1727;color:#fff;border-color:#5E1727}
 .cal-days button.selected{background:#0B0B0C!important;color:#F6F5F3!important;border-color:#0B0B0C!important}
-.cal-days button.full{color:#999;text-decoration:line-through}
+.cal-days button.full{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border-color:#5E1727;background:#F3E1E4;color:#5E1727;opacity:1;line-height:1.1;cursor:not-allowed}
+.cal-days button.full span{aspect-ratio:auto;border:0;color:inherit;line-height:1.1;text-decoration:line-through}
+.cal-days button.full small{font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
 .cal-legend{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#555;margin:10px 0 0}
 .cal-legend i{width:14px;height:14px;border:1px solid #111;border-radius:4px;background:#F6F5F3;flex:0 0 auto}
+.cal-legend i.lleno{border-color:#5E1727;background:#F3E1E4}
+.cal-legend b{color:#5E1727}
+.cal-legend+.cal-legend{margin-top:4px}
 .date-sel{margin:12px 0 0;font-size:14px;font-weight:600}
 .people-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .people{display:flex;align-items:center;gap:8px}
@@ -233,6 +238,7 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 <div class="cal-week" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
 <div class="cal-days" id="calendar-days"></div>
 <p class="cal-legend"><i></i><span id="legend-text">Crea tu SIMO: sábados de 16:00 a 20:00 · grupos de 8</span></p>
+<p class="cal-legend"><i class="lleno"></i><span><b>Lleno:</b> ya no quedan plazas</span></p>
 </div>
 <p class="date-sel" id="date-selection">Elige un día marcado en el calendario.</p>
 </fieldset>
@@ -292,6 +298,6 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 </footer>
 
 </div>
-<script src="talleres.js?v=20261130a"></script>
+<script src="talleres.js?v=20261130b"></script>
 </body>
 </html>
