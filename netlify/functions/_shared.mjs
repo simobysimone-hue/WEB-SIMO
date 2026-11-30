@@ -12,8 +12,10 @@ export const MAX_DATE = '2026-12-31';
    Antes del 20/11 se mantiene el formato antiguo (Crea tu SIMO, 17:00–20:00, 54,99 €). */
 export const CAMBIO = '2026-11-20';
 export const SIN_TALLER = ['2026-12-25'];
-/* Sesiones cerradas a mano para nuevas reservas (salen como completas). */
-export const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28'];
+/* Sesiones cerradas a mano para nuevas reservas (salen como completas).
+   'AAAA-MM-DD' cierra el día entero; 'AAAA-MM-DD|crea' o '|customiza', solo esa sesión. Igual en talleres.js. */
+export const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', '2026-12-19', '2026-12-26|customiza'];
+export const cerrada = (fecha, modalidad) => CERRADAS.includes(fecha) || CERRADAS.includes(fecha + '|' + modalidad);
 export const MODALIDADES = {
   crea: { nombre: 'Crea tu SIMO' },
   customiza: { nombre: 'Customiza tu SIMO' }
@@ -74,7 +76,7 @@ export function json(data, status = 200) {
 
 export function isValidWorkshopDate(s, modalidad) {
   const ses = sesion(String(s || ''), modalidad);
-  if (!ses || CERRADAS.includes(s)) return false;
+  if (!ses || cerrada(s, modalidad)) return false;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return new Date(s + 'T12:00:00') >= today;
 }
@@ -174,7 +176,7 @@ export async function enviarPedidoBolsos({ session, piId }) {
     <p style="color:#555;margin-top:14px">Email: ${escHtml(email)}<br>Pago Stripe: ${escHtml(piId || session.id)}</p></div>`;
   await mailer.sendMail({ from: `"SIMO web" <${MAIL_USER}>`, to: MAIL_USER, replyTo: email || undefined, subject: `Nuevo pedido de bolsos · ${sh.name || email}`, text: texto, html, attachments });
   if (email) await mailer.sendMail({ from: `"SIMO" <${MAIL_USER}>`, to: email, subject: 'Tu pedido SIMO está confirmado',
-    text: `Hola ${sh.name || ''}:\n\nHemos recibido tu pedido y el pago (${total} EUR). Cada bolso se hace a mano: tardaremos de 3 a 7 días y te avisaremos cuando salga.\n\nEnvío a:\n${direccion}\n\nGracias por elegir SIMO.\nSIMO · Madrid` });
+    text: `Hola ${sh.name || ''}:\n\nHemos recibido tu pedido y el pago (${total} EUR). Cada bolso se hace a mano: tardaremos de 3 a 7 días laborables y te avisaremos cuando salga.\n\nEnvío a:\n${direccion}\n\nGracias por elegir SIMO.\nSIMO · Madrid` });
   if (piId) { try { await stripePost(`payment_intents/${piId}`, { metadata: { emailed: '1' } }); } catch {} }
   return true;
 }

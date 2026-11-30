@@ -9,7 +9,9 @@ const MIN_DATE = '2026-10-23';
 const MAX_DATE = '2026-12-31';
 const CAMBIO = '2026-11-20';
 const SIN_TALLER = ['2026-12-25'];
-const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28']; // cerradas a mano: salen como completas
+// Cerradas a mano: salen como completas. 'fecha' cierra el día entero; 'fecha|modalidad', solo esa sesión. Igual en _shared.mjs.
+const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', '2026-12-19', '2026-12-26|customiza'];
+const cerrada = (fecha, mod) => CERRADAS.includes(fecha) || CERRADAS.includes(fecha + '|' + mod);
 const MODALIDADES = {
   crea: { nombre: 'Crea tu SIMO', leyenda: 'Crea tu SIMO: sábados de 16:00 a 20:00 · grupos de 8' },
   customiza: { nombre: 'Customiza tu SIMO', leyenda: 'Customiza tu SIMO: viernes de 17:00 a 19:30 y sábados de 11:30 a 14:00 · grupos de 20' }
@@ -68,7 +70,7 @@ let availability = {}; // 'YYYY-MM-DD|modalidad' -> plazas ya reservadas
 
 function libres(fecha, mod = modalidad) {
   const ses = sesion(fecha, mod);
-  if (!ses || CERRADAS.includes(fecha)) return 0;
+  if (!ses || cerrada(fecha, mod)) return 0;
   return Math.max(0, ses.capacidad - (availability[fecha + '|' + mod] || 0));
 }
 
