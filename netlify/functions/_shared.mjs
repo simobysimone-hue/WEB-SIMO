@@ -14,7 +14,7 @@ export const CAMBIO = '2026-11-20';
 export const SIN_TALLER = ['2026-12-25'];
 /* Sesiones cerradas a mano para nuevas reservas (salen como completas).
    'AAAA-MM-DD' cierra el día entero; 'AAAA-MM-DD|crea' o '|customiza', solo esa sesión. Igual en talleres.js. */
-export const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', '2026-12-19', '2026-12-26|customiza'];
+export const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-11', '2026-12-12', '2026-12-19', '2026-12-26|customiza'];
 export const cerrada = (fecha, modalidad) => CERRADAS.includes(fecha) || CERRADAS.includes(fecha + '|' + modalidad);
 export const MODALIDADES = {
   crea: { nombre: 'Crea tu SIMO' },
