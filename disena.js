@@ -1,5 +1,6 @@
 'use strict';
 import { precioBolso, ofertaActiva, FIJOS, UNIDADES_FIJOS } from './precios.mjs';
+import { TELAS, rellenoTela, muestraTela } from './telas-vista.mjs';
 
 /* Black Friday: la banda y el aviso solo se ven esos días (o con ?probar-oferta fuera de la web real). */
 (() => {
@@ -20,26 +21,6 @@ const TAMANOS = [
   { id: '30x40', nombre: '30 × 40 cm', precio: 55, w: 30, h: 20, plegado: 40, tapa: .9, sinCremalleraVista: true, nota: 'Grande · incluye cremallera interna · se dobla por la mitad' },
   { id: 'ordenador', nombre: 'Ordenador o iPad', precio: 57, w: 34, h: 25, nota: 'Funda a medida: escribe las medidas de tu ordenador o iPad', medidas: true }
 ];
-const TELAS = [
-  { grupo: 'Algodón', extra: 0, items: [
-    { id: 'algodon-blanca', nombre: 'Blanca', color: '#F1EEE7', tejido: true },
-    { id: 'algodon-gris', nombre: 'Gris', color: '#7E8184', tejido: true },
-    { id: 'algodon-negra', nombre: 'Negra', color: '#1E1E20', tejido: true } ] },
-  { grupo: 'Polipiel · efecto cuero', extra: 5, items: [
-    // Negra: foto real de la polipiel. Resto: su color con el mismo grano de cuero (img/grano-cuero.webp).
-    { id: 'negra', nombre: 'Negra', img: 'img/tela-polipiel-negra.webp', color: '#1B1B1D' },
-    { id: 'roja', nombre: 'Roja', color: '#B81D35', cuero: true },
-    { id: 'turquesa', nombre: 'Turquesa', color: '#1FA8A1', cuero: true },
-    { id: 'marron', nombre: 'Marrón', color: '#6A3820', cuero: true },
-    { id: 'polipiel-blanca', nombre: 'Blanca', color: '#EAE7E2', cuero: true },
-    { id: 'roja-oscura', nombre: 'Roja oscura', color: '#8C1D32', cuero: true },
-    { id: 'beige', nombre: 'Beige', color: '#C9BC9C', cuero: true },
-    { id: 'plateada', nombre: 'Plateada', color: '#B4B6BA', cuero: true, brillo: true } ] },
-  { grupo: 'Estampadas', items: [
-    { id: 'serpiente-dorada', nombre: 'Serpiente dorada', img: 'img/tela-serpiente-dorada.webp', color: '#8E7650', extra: 5 },
-    { id: 'serpiente', nombre: 'Serpiente', img: 'img/tela-serpiente.webp', color: '#6E6A62', extra: 5 },
-    { id: 'vaca', nombre: 'Vaca', img: 'img/tela-vaca.webp', color: '#EEE', extra: 0 } ] }
-];
 const CINTAS = [
   // Lentejuelas y plata: fotos reales de las cintas (img/cinta-*.webp, en horizontal).
   { grupo: 'Lentejuelas', extra: 3, items: [
@@ -56,7 +37,7 @@ const CINTAS = [
     { id: 'cadena-dorada', nombre: 'Dorada', tipo: 'cadena', metal: 'oro', c: ['#C79B4E'] },
     { id: 'cadena-plateada', nombre: 'Plateada', tipo: 'cadena', metal: 'plata', c: ['#A9ABAE'] } ] },
   // Cinta de tela: cualquiera de las telas del bolso.
-  { grupo: 'Cinta de tela', extra: 3, items: TELAS.flatMap(g => g.items.filter(t => t.id !== 'vaca').map(t => ({
+  { grupo: 'Cinta de tela', extra: 3, items: TELAS.flatMap(g => g.items.map(t => ({
     id: 'tela-' + t.id, nombre: `${t.nombre} (${g.grupo.split(' ')[0].toLowerCase()})`, tipo: 'tela', tela: t.id, c: [t.color] }))) }
 ];
 const POS_CINTA = [
@@ -170,14 +151,6 @@ function pintarPrecio() {
 function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const METAL = { plata: ['#FFFFFF', '#C9CCD1', '#7D8187'], oro: ['#FFF3B0', '#D9B24A', '#8A6416'], bronce: ['#F1CC92', '#B07B3C', '#5E3A14'] };
 
-
-function rellenoTela(t, id, x, y, w, h) {
-  if (t.img) return `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${t.color}"/><image href="${t.img}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></pattern>`;
-  // Polipiel de color: color liso + grano de cuero real fundido encima (overlay) y, si es plateada, un brillo.
-  if (t.cuero) return `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${t.color}"/><image href="img/grano-cuero.webp" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" style="mix-blend-mode:overlay" opacity="${t.color > '#C' ? .7 : 1}"/>${t.brillo ? `<rect width="${w}" height="${h}" fill="url(#brilloMetal)"/>` : ''}</pattern>`;
-  if (t.tejido) return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="${t.color}"/><path d="M0 1h4M0 3h4" stroke="rgba(0,0,0,.07)" stroke-width=".8"/><path d="M1 0v4M3 0v4" stroke="rgba(255,255,255,.06)" stroke-width=".8"/></pattern>`;
-  return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="${t.color}"/></pattern>`;
-}
 
 function estrella(cx, cy, r) {
   let p = '';
@@ -338,9 +311,6 @@ function pintarBolso() {
 }
 
 /* ====== Pasos ====== */
-const muestraTela = t => t.img ? `background-image:url(${t.img})`
-  : t.cuero ? `background:${t.brillo ? 'linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,0) 40%,rgba(255,255,255,.25) 65%,rgba(0,0,0,.1)),' : ''}url(img/grano-cuero.webp) center/300px,${t.color};background-blend-mode:${t.brillo ? 'normal,' : ''}overlay`
-  : `background:${t.color}`;
 const muestraCinta = c => {
   if (c.img) return `background:url(${c.img}) left center/cover no-repeat,${c.c[0]}`;
   if (c.tipo === 'tela') return muestraTela(TELA[c.tela]);

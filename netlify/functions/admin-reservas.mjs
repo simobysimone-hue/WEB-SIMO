@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cobrosValidos, json, modalidadDePago, MODALIDADES } from './_shared.mjs';
+import { estadoVale } from './_vales.mjs';
 
 export default async (req) => {
   try {
@@ -16,8 +17,14 @@ export default async (req) => {
       return json({ error: 'NO_AUTORIZADO' }, 401);
     }
 
-    const data = [];
+    const data = [], vales = [];
     for (const { ch, pi } of await cobrosValidos()) {
+      // Vales regalo vendidos que todavía no se han usado (al canjearlos ya salen como reserva).
+      if (pi.metadata?.tipo === 'vale' && !pi.metadata.fecha) {
+        vales.push({ codigo: pi.metadata.codigo, para: pi.metadata.para || '', de: pi.metadata.de || '', personas: Number(pi.metadata.personas || 0),
+          email: pi.metadata.email_regalo || ch.billing_details?.email || '', importe: ch.amount / 100, caduca: pi.metadata.caduca, estado: estadoVale(pi.metadata), id: pi.id });
+        continue;
+      }
       if (!pi.metadata?.fecha) continue;
       const piId = pi.id;
       const created = new Date((pi.created || ch.created) * 1000);
@@ -28,9 +35,9 @@ export default async (req) => {
         hora: pi.metadata.hora || '',
         personas: Number(pi.metadata.personas || 0),
         nombre: pi.metadata.nombre || '',
-        email: pi.customer_email || pi.receipt_email || ch.billing_details?.email || '',
+        email: pi.metadata.email_reserva || pi.customer_email || pi.receipt_email || ch.billing_details?.email || '',
         importe: ch.amount / 100,
-        origen: [pi.metadata.origen, pi.metadata.anuncio].filter(Boolean).join(' · '),
+        origen: [pi.metadata.tipo === 'vale' ? `Vale de ${pi.metadata.de}` : '', pi.metadata.origen, pi.metadata.anuncio].filter(Boolean).join(' · '),
         telas: Object.keys(pi.metadata).filter(k => /^telas_\d+$/.test(k)).sort()
           .map(k => { const n = k.split('_')[1]; const notas = pi.metadata['notas_' + n]; return `Bolso ${n}: ${pi.metadata[k]}${notas ? ' (' + notas + ')' : ''}`; })
           .join(' | '),
@@ -43,7 +50,8 @@ export default async (req) => {
       total: data.length,
       plazas: data.reduce((s, r) => s + r.personas, 0),
       ingresos: data.reduce((s, r) => s + r.importe, 0),
-      reservas: data
+      reservas: data,
+      vales
     });
   } catch (e) {
     console.error('admin:', e.message);

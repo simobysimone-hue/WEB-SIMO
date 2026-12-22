@@ -1,4 +1,5 @@
 import { json, stripeGet, stripePost, modalidadDePago, sesion, MODALIDADES, TELAS } from './_shared.mjs';
+import { reservaDeSesion } from './_vales.mjs';
 
 /* Guarda las telas elegidas después de pagar.
    1) Comprueba en Stripe que la sesión está pagada.
@@ -18,7 +19,10 @@ export default async (req) => {
     catch { return json({ error: 'SESION_INVALIDA' }, 400); }
     if (s.payment_status !== 'paid') return json({ error: 'NO_PAGADO' }, 402);
 
-    const personas = Number(s.metadata?.personas || 0);
+    // Con un vale regalo, los datos son los de quien viene al taller, no los de quien pagó.
+    const { vale, meta, email } = await reservaDeSesion(s);
+    if (vale && !meta.fecha) return json({ error: 'VALE_SIN_FECHA' }, 409);
+    const personas = Number(meta.personas || 0);
     const bolsos = Array.isArray(body.bolsos) ? body.bolsos : [];
     if (!personas || bolsos.length !== personas) return json({ error: 'FALTAN_BOLSOS' }, 400);
     const limpios = [];
@@ -41,16 +45,16 @@ export default async (req) => {
     // 3) Enviar a la hoja de Google (una fila por bolso)
     const sheetUrl = process.env.TELAS_SHEET_URL || '';
     if (sheetUrl) {
-      const fecha = s.metadata?.fecha || '';
-      const modalidad = modalidadDePago(s.metadata);
+      const fecha = meta.fecha || '';
+      const modalidad = modalidadDePago(meta);
       const payload = {
         secreto: process.env.TELAS_SHEET_SECRET || '',
         origen: 'web',
         taller: fecha,
         modalidad: MODALIDADES[modalidad].nombre,
-        horario: (fecha && sesion(fecha, modalidad)?.horario) || s.metadata?.hora || '',
-        nombre: s.metadata?.nombre || '',
-        email: s.customer_email || s.customer_details?.email || '',
+        horario: (fecha && sesion(fecha, modalidad)?.horario) || meta.hora || '',
+        nombre: meta.nombre || '',
+        email,
         pago: piId || '',
         bolsos: limpios.map((b, i) => ({ bolso: i + 1, ...b }))
       };

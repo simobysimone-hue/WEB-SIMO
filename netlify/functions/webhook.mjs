@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { json, stripeGet, enviarConfirmacion, enviarPedidoBolsos } from './_shared.mjs';
+import { json, enviarConfirmacion, enviarPedidoBolsos } from './_shared.mjs';
+import { enviarVale } from './_vales.mjs';
 
 export default async (req) => {
   try {
@@ -26,6 +27,7 @@ export default async (req) => {
       const s = event.data.object;
       const piId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id;
       if (s.metadata?.tipo === 'bolsos') await enviarPedidoBolsos({ session: s, piId }).catch(e => console.error('Email de pedido falló:', e.message));
+      else if (s.metadata?.tipo === 'vale') await enviarVale({ session: s, piId, origin: new URL(req.url).origin }).catch(e => console.error('Email de vale falló:', e.message));
       else await enviarConfirmacion({ session: s, piId, origin: new URL(req.url).origin }).catch(e => console.error('Email falló:', e.message));
     }
     return json({ received: true });

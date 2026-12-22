@@ -46,7 +46,10 @@ const id = new URLSearchParams(location.search).get('sesion');
 if (id) {
   fetch('/api/confirmar?id=' + encodeURIComponent(id)).then(r => r.json()).then(d => {
     // Orden obligatorio: pago → telas → confirmación. Si aún no hay telas, se vuelve a elegirlas.
-    if (window.simoCompra) window.simoCompra(id, d);
+    if (d.vale) { // reserva hecha con un vale regalo
+      document.querySelector('.pasos li').textContent = '1 · Fecha ✓';
+      document.querySelector('.tag').textContent = 'Vale regalo usado · telas elegidas';
+    } else if (window.simoCompra) window.simoCompra(id, d);
     if (d.estado === 'paid' && d.telas === false) { location.replace('telas.html?sesion=' + encodeURIComponent(id)); return; }
     if (d.fecha) {
       const el = document.getElementById('detalle');

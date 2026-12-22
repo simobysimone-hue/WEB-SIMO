@@ -29,7 +29,7 @@ export const MODALIDADES = {
 export const TELAS = {
   'negra': 'Negra', 'turquesa': 'Turquesa', 'marron': 'Marrón', 'beige': 'Beige',
   'roja-oscura': 'Roja oscura', 'plateada': 'Plateada',
-  'serpiente-dorada': 'Serpiente dorada', 'serpiente': 'Serpiente', 'vaca': 'Vaca'
+  'serpiente-dorada': 'Serpiente dorada', 'serpiente': 'Serpiente'
 };
 
 export function lugarDe(fecha) {
@@ -161,9 +161,9 @@ export async function plazasReservadas(fecha, modalidad) {
 }
 
 /* Correo de confirmación (solo se envía una vez: marca el PI con emailed=1) */
-const MAIL_USER = process.env.GMAIL_USER || '';
+export const MAIL_USER = process.env.GMAIL_USER || '';
 const MAIL_PASS = process.env.GMAIL_APP_PASSWORD || '';
-const mailer = MAIL_USER && MAIL_PASS
+export const mailer = MAIL_USER && MAIL_PASS
   ? nodemailer.createTransport({ service: 'gmail', auth: { user: MAIL_USER, pass: MAIL_PASS } })
   : null;
 
@@ -201,12 +201,14 @@ export async function enviarPedidoBolsos({ session, piId }) {
   return true;
 }
 
-export async function enviarConfirmacion({ session, piId, origin }) {
+/* Confirmación de una plaza. Con vale: true, la reserva viene de un vale regalo ya pagado (no se dice lo que costó). */
+export async function enviarConfirmacion({ session, piId, origin, vale = false }) {
+  const marca = vale ? 'emailed_reserva' : 'emailed';
   if (!mailer) { console.log('Email omitido: falta GMAIL_APP_PASSWORD'); return false; }
   if (piId) {
     try {
       const pi = await stripeGet(`payment_intents/${piId}`);
-      if (pi.metadata?.emailed === '1') return false; // ya enviado
+      if (pi.metadata?.[marca] === '1') return false; // ya enviado
     } catch { /* seguimos */ }
   }
   const fecha = session.metadata?.fecha;
@@ -221,7 +223,8 @@ export async function enviarConfirmacion({ session, piId, origin }) {
   const taller = MODALIDADES[modalidad].nombre;
   const WORKSHOP_HOURS = ses.horario;
   const LUGAR = lugarDe(fecha);
-  const total = ((session.amount_total ?? personas * ses.precio) / 100).toFixed(2).replace('.', ',');
+  const total = vale ? 'con tu vale regalo' : ((session.amount_total ?? personas * ses.precio) / 100).toFixed(2).replace('.', ',') + ' EUR';
+  const pagado = vale ? 'Pagado' : 'Total pagado';
   const incluye = modalidad === 'customiza'
     ? 'Incluye todos los materiales necesarios, además de vino ilimitado y picoteo.'
     : 'Todo incluido: materiales, máquinas, guías, patrones, vino ilimitado y picoteo.';
@@ -236,11 +239,11 @@ export async function enviarConfirmacion({ session, piId, origin }) {
     to: email,
     subject: 'Tu plaza en el taller SIMO está confirmada',
     replyTo: MAIL_USER,
-    text: `Hola ${nombre}:\n\nTu plaza está confirmada.\n\nTaller: ${taller}\nFecha: ${fechaLarga}\nHorario: ${WORKSHOP_HOURS}\nLugar: ${LUGAR}\nPlazas: ${personas}\nTotal pagado: ${total} EUR\n\n${incluye}${telasTxt}\n\nNos vemos en el taller.\nSIMO · Madrid`,
-    html: `<div style="font-family:Georgia,serif;color:#101012;max-width:520px;margin:auto;padding:32px"><h1 style="font-size:26px;letter-spacing:.04em">SIMO</h1><p>Hola ${nombreHtml}:</p><p><strong>Tu plaza está confirmada.</strong></p><table style="font-size:15px;line-height:1.7"><tr><td>Taller</td><td>&nbsp;&nbsp;<strong>${taller}</strong></td></tr><tr><td>Fecha</td><td>&nbsp;&nbsp;<strong>${fechaLarga}</strong></td></tr><tr><td>Horario</td><td>&nbsp;&nbsp;${WORKSHOP_HOURS}</td></tr><tr><td>Lugar</td><td>&nbsp;&nbsp;${LUGAR}</td></tr><tr><td>Plazas</td><td>&nbsp;&nbsp;${personas}</td></tr><tr><td>Total pagado</td><td>&nbsp;&nbsp;<strong>${total} EUR</strong></td></tr></table><p style="font-size:14px;color:#555">${incluye}</p>${telasHtml}<p style="font-size:14px">Nos vemos en el taller.<br><em>SIMO · Madrid</em></p></div>`
+    text: `Hola ${nombre}:\n\nTu plaza está confirmada.\n\nTaller: ${taller}\nFecha: ${fechaLarga}\nHorario: ${WORKSHOP_HOURS}\nLugar: ${LUGAR}\nPlazas: ${personas}\n${pagado}: ${total}\n\n${incluye}${telasTxt}\n\nNos vemos en el taller.\nSIMO · Madrid`,
+    html: `<div style="font-family:Georgia,serif;color:#101012;max-width:520px;margin:auto;padding:32px"><h1 style="font-size:26px;letter-spacing:.04em">SIMO</h1><p>Hola ${nombreHtml}:</p><p><strong>Tu plaza está confirmada.</strong></p><table style="font-size:15px;line-height:1.7"><tr><td>Taller</td><td>&nbsp;&nbsp;<strong>${taller}</strong></td></tr><tr><td>Fecha</td><td>&nbsp;&nbsp;<strong>${fechaLarga}</strong></td></tr><tr><td>Horario</td><td>&nbsp;&nbsp;${WORKSHOP_HOURS}</td></tr><tr><td>Lugar</td><td>&nbsp;&nbsp;${LUGAR}</td></tr><tr><td>Plazas</td><td>&nbsp;&nbsp;${personas}</td></tr><tr><td>${pagado}</td><td>&nbsp;&nbsp;<strong>${total}</strong></td></tr></table><p style="font-size:14px;color:#555">${incluye}</p>${telasHtml}<p style="font-size:14px">Nos vemos en el taller.<br><em>SIMO · Madrid</em></p></div>`
   });
   if (piId) {
-    try { await stripePost(`payment_intents/${piId}`, { metadata: { emailed: '1' } }); } catch {}
+    try { await stripePost(`payment_intents/${piId}`, { metadata: { [marca]: '1' } }); } catch {}
   }
   console.log(`Email enviado a ${email}`);
   return true;

@@ -14,7 +14,7 @@ a{color:inherit;text-decoration:none}
 header{position:sticky;top:0;z-index:5;background:#F6F5F3;display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap;padding:12px 24px;border-bottom:1px solid #E2DED6}
 header img{height:40px;display:block}
 header nav{margin-left:auto;display:flex;gap:22px;font-family:Caveat,cursive;font-size:24px;line-height:1}
-main{max-width:880px;margin:0 auto;padding:28px 24px 56px;box-sizing:border-box}
+main{max-width:1040px;margin:0 auto;padding:28px 24px 56px;box-sizing:border-box}
 .pasos{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 24px;padding:0;list-style:none}
 .pasos li{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;border:1px solid #111;border-radius:6px;padding:6px 12px;color:#111}
 .pasos li.hecho{background:#F6F5F3;color:#777;border-color:#bbb}
@@ -36,30 +36,35 @@ h1 em{display:block;font-family:Caveat,cursive;font-style:normal;font-weight:700
 .bolso{margin-top:32px;border:1px solid #111;border-radius:6px;background:#fff;padding:24px;scroll-margin-top:84px}
 .bolso>h2{font-family:Impact,"Arial Black",sans-serif;font-weight:400;font-size:30px;letter-spacing:.5px;margin:0}
 .bolso>h2 small{font-family:Poppins,system-ui,sans-serif;font-size:13px;color:#555;margin-left:8px;letter-spacing:0}
-.vista{display:flex;flex-direction:column;align-items:center;gap:12px;margin:18px 0 6px}
-.bag{position:relative;width:min(340px,100%);aspect-ratio:3/2;border-radius:6px;background:#E2DED6 center/cover no-repeat;box-shadow:0 10px 24px rgba(0,0,0,.18);overflow:hidden}
-.bag .flap{position:absolute;left:0;right:0;top:0;height:60%;background:#D9D6D0 center/cover no-repeat;border-bottom:2px solid rgba(0,0,0,.25);box-shadow:0 6px 10px rgba(0,0,0,.22)}
-.bag .vacio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#555;text-align:center;padding:0 16px}
-.bag .t,.bag .b{position:absolute;left:10px;font-family:Caveat,cursive;font-size:22px;font-weight:700;background:#F6F5F3;border-radius:4px;padding:0 8px;line-height:1.3}
-.bag .t{top:10px}.bag .b{bottom:10px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.chips span{border:1px solid #111;border-radius:6px;padding:4px 10px;font-size:13px}
-.chips b{font-weight:600}
+.disena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start;margin-top:18px}
+.vista{position:sticky;top:88px;display:flex;flex-direction:column;gap:12px}
+.lienzo{background:radial-gradient(ellipse at 50% 40%,#fbfaf8 0%,#ECE8E1 100%);border-radius:6px;overflow:hidden}
+.lienzo svg{display:block;width:100%;height:auto}
 .vista small{font-size:12px;color:#555;text-align:center}
-.paso{margin-top:22px}
-.paso h3{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;color:#5E1727;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.misma{font:600 12px Poppins,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:#111;background:#F6F5F3;border:1px solid #111;border-radius:6px;padding:6px 12px;cursor:pointer}
-.grupo{font-size:12px;color:#555;margin:12px 0 6px}
-.telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
-.tela{position:relative;cursor:pointer;display:block}
+.partes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.parte{text-align:left;background:#F6F5F3;border:1px solid #CFCAC2;border-radius:6px;padding:12px 14px;font:500 14px/1.4 Poppins,system-ui,sans-serif;color:#111;cursor:pointer}
+.parte b{display:block;font-family:Impact,"Arial Black",sans-serif;font-weight:400;font-size:22px;letter-spacing:.5px}
+.parte span{color:#555}
+.parte:hover{border-color:#111}
+.parte[aria-selected="true"]{background:#0B0B0C;border-color:#0B0B0C;color:#F6F5F3}
+.parte[aria-selected="true"] span{color:#cfcfcf}
+.parte:focus-visible,.misma:focus-visible{outline:3px solid #5E1727;outline-offset:2px}
+.parte.falta{border:2px dashed #5E1727}
+.paso{margin-top:16px}
+.misma{font:600 14px Poppins,system-ui,sans-serif;color:#111;background:#F6F5F3;border:1px solid #111;border-radius:6px;padding:10px 14px;cursor:pointer}
+.misma:hover{background:#0B0B0C;color:#F6F5F3}
+.grupo{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#555;margin:16px 0 8px}
+.telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.tela{position:relative;display:flex;flex-direction:column;gap:6px;background:#F6F5F3;border:1px solid #CFCAC2;border-radius:6px;padding:8px;font-size:13px;font-weight:600;cursor:pointer}
+.tela:hover{border-color:#111}
 .tela input{position:absolute;opacity:0}
-.tela img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;border:2px solid transparent;box-sizing:border-box}
-.tela span{display:block;text-align:center;font-size:12px;font-weight:600;margin-top:4px}
-.tela input:checked+img{border-color:#0B0B0C;box-shadow:0 0 0 2px #F6F5F3 inset}
-.tela input:checked~span{color:#5E1727}
-.tela input:checked~span::before{content:"✓ "}
-.tela input:focus-visible+img{outline:2px solid #5E1727;outline-offset:2px}
-.falta .telas{outline:2px dashed #5E1727;outline-offset:6px;border-radius:6px}
+.mues{height:64px;border-radius:4px;background:#ddd center/cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.tela:has(input:checked){border:2px solid #0B0B0C;padding:7px;background:#fff}
+.tela:has(input:checked)::after{content:"✓";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:#0B0B0C;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.tela:has(input:focus-visible){outline:3px solid #5E1727;outline-offset:2px}
+.notas{display:block;margin-top:22px;font-size:14px;font-weight:600}
+.notas textarea{margin-top:6px}
+@media (max-width:760px){.disena{grid-template-columns:minmax(0,1fr);gap:16px}.vista{top:62px;z-index:3;background:#fff;padding-bottom:8px}.lienzo svg{height:190px}.vista small{display:none}.telas{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tela{font-size:12px;line-height:1.3}.mues{height:50px}}
 textarea{width:100%;min-height:80px;border:1px solid #111;border-radius:6px;padding:10px 12px;font:14px Poppins,system-ui,sans-serif;box-sizing:border-box;resize:vertical}
 .enviar{margin-top:32px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .btn{display:inline-block;padding:18px 28px;border:2px solid #5E1727;border-radius:6px;background:#5E1727;color:#F6F5F3;font:600 14px Poppins,system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;cursor:pointer;width:100%;max-width:480px}
@@ -99,14 +104,12 @@ textarea{width:100%;min-height:80px;border:1px solid #111;border-radius:6px;padd
 </form>
 </main>
 
-<script>
-'use strict';
-const TELAS = {
-  'Polipiel': [['negra','Negra'],['turquesa','Turquesa'],['marron','Marrón'],['beige','Beige'],['roja-oscura','Roja oscura'],['plateada','Plateada']],
-  'Estampadas': [['serpiente-dorada','Serpiente dorada'],['serpiente','Serpiente'],['vaca','Vaca']]
-};
-const NOMBRE = Object.fromEntries(Object.values(TELAS).flat());
-const img = id => `img/telas/${id}.jpg`;
+<script type="module">
+import { TELAS as TODAS, muestraTela, bolsoTelas } from './telas-vista.mjs';
+// Telas que se ofrecen en el taller (las mismas que acepta el servidor en _shared.mjs).
+const TALLER = ['negra', 'turquesa', 'marron', 'beige', 'roja-oscura', 'plateada', 'serpiente-dorada', 'serpiente'];
+const TELAS = TODAS.map(g => ({ grupo: g.grupo, items: g.items.filter(t => TALLER.includes(t.id)) })).filter(g => g.items.length);
+const NOMBRE = Object.fromEntries(TELAS.flatMap(g => g.items.map(t => [t.id, t.nombre])));
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const sesionId = params.get('sesion') || '';
@@ -114,59 +117,45 @@ let local = false;
 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; }
 
-function grid(name) {
-  const wrap = document.createElement('div');
-  for (const [grupo, lista] of Object.entries(TELAS)) {
-    const g = document.createElement('p'); g.className = 'grupo'; g.textContent = grupo; wrap.append(g);
-    const telas = document.createElement('div'); telas.className = 'telas';
-    for (const [id, nombre] of lista) {
-      const l = document.createElement('label'); l.className = 'tela';
-      const i = document.createElement('input'); i.type = 'radio'; i.name = name; i.value = id; i.required = true;
-      const im = document.createElement('img'); im.src = img(id); im.alt = ''; im.loading = 'lazy';
-      const s = document.createElement('span'); s.textContent = nombre;
-      l.append(i, im, s); telas.append(l);
-    }
-    wrap.append(telas);
-  }
-  return wrap;
-}
+const muestras = name => TELAS.map(g => `<p class="grupo">${g.grupo}</p><div class="telas">${g.items.map(t =>
+  `<label class="tela"><input type="radio" name="${name}" value="${t.id}"><span class="mues" style="${muestraTela(t)}"></span>${t.nombre}</label>`).join('')}</div>`).join('');
 
 function bolsoHTML(n, total) {
   const sec = document.createElement('section');
   sec.className = 'bolso'; sec.id = 'bolso-' + n;
   sec.innerHTML = `
     <h2>${total > 1 ? 'Bolso ' + n : 'Tu bolso'}${total > 1 ? '<small>(una plaza = un bolso)</small>' : ''}</h2>
-    <div class="vista">
-      <div class="bag" aria-hidden="true"><div class="flap"></div><span class="vacio">Elige las telas y mira cómo queda</span><span class="t" hidden>Tapa</span><span class="b" hidden>Base</span></div>
-      <div class="chips"><span>Tapa: <b data-chip="tapa">sin elegir</b></span><span>Base: <b data-chip="base">sin elegir</b></span></div>
-      <small>Fotos reales de nuestras telas. La vista es orientativa.</small>
-    </div>
-    <div class="paso" data-paso="tapa"><h3>1 · Tela de la tapa</h3></div>
-    <div class="paso" data-paso="base"><h3>2 · Tela de la base <button type="button" class="misma">Usar la misma que en la tapa</button></h3></div>
-    <div class="paso"><h3><label for="notas-${n}">3 · ¿Algo más? (opcional)</label></h3>
-      <textarea id="notas-${n}" maxlength="400" placeholder="Una idea, una duda o cómo te lo imaginas…"></textarea></div>`;
-  sec.querySelector('[data-paso="tapa"]').append(grid(`tapa-${n}`));
-  sec.querySelector('[data-paso="base"]').append(grid(`base-${n}`));
+    <div class="disena">
+      <div class="vista"><div class="lienzo" role="img"></div><small>Vista orientativa: cada bolso se hace a mano y puede variar un poco.</small></div>
+      <div>
+        <div class="partes" role="tablist" aria-label="Parte del bolso">
+          <button type="button" role="tab" class="parte" id="ver-tapa-${n}" aria-controls="p-tapa-${n}" data-parte="tapa"><b>Tapa</b><span></span></button>
+          <button type="button" role="tab" class="parte" id="ver-base-${n}" aria-controls="p-base-${n}" data-parte="base"><b>Base</b><span></span></button>
+        </div>
+        <div class="paso" role="tabpanel" id="p-tapa-${n}" aria-labelledby="ver-tapa-${n}" data-paso="tapa">${muestras('tapa-' + n)}</div>
+        <div class="paso" role="tabpanel" id="p-base-${n}" aria-labelledby="ver-base-${n}" data-paso="base"><button type="button" class="misma">Igual que la tapa</button>${muestras('base-' + n)}</div>
+        <label class="notas">¿Algo más? (opcional)<textarea id="notas-${n}" maxlength="400" placeholder="Una idea, una duda o cómo te lo imaginas…"></textarea></label>
+      </div>
+    </div>`;
+  const elegida = parte => sec.querySelector(`input[name="${parte}-${n}"]:checked`)?.value;
+  const boton = parte => sec.querySelector(`[data-parte="${parte}"]`);
   const pintar = () => {
-    const tapa = sec.querySelector(`input[name="tapa-${n}"]:checked`)?.value;
-    const base = sec.querySelector(`input[name="base-${n}"]:checked`)?.value;
-    const bag = sec.querySelector('.bag');
-    bag.querySelector('.flap').style.backgroundImage = tapa ? `url(${img(tapa)})` : '';
-    bag.style.backgroundImage = base ? `url(${img(base)})` : '';
-    bag.querySelector('.vacio').hidden = !!(tapa || base);
-    bag.querySelector('.t').hidden = !tapa; bag.querySelector('.b').hidden = !base;
-    sec.querySelector('[data-chip="tapa"]').textContent = tapa ? NOMBRE[tapa] : 'sin elegir';
-    sec.querySelector('[data-chip="base"]').textContent = base ? NOMBRE[base] : 'sin elegir';
-    if (tapa) sec.querySelector('[data-paso="tapa"]').classList.remove('falta');
-    if (base) sec.querySelector('[data-paso="base"]').classList.remove('falta');
+    const tapa = elegida('tapa'), base = elegida('base'), lienzo = sec.querySelector('.lienzo');
+    lienzo.innerHTML = bolsoTelas(tapa, base, n);
+    lienzo.setAttribute('aria-label', `Vista de tu bolso. Tapa: ${NOMBRE[tapa] || 'sin elegir'}. Base: ${NOMBRE[base] || 'sin elegir'}.`);
+    for (const [parte, t] of [['tapa', tapa], ['base', base]]) {
+      boton(parte).querySelector('span').textContent = NOMBRE[t] || 'Sin elegir';
+      if (t) boton(parte).classList.remove('falta');
+    }
+    sec.querySelector('.misma').hidden = !tapa;
   };
+  sec.ver = parte => {
+    for (const p of ['tapa', 'base']) { boton(p).setAttribute('aria-selected', String(p === parte)); sec.querySelector(`[data-paso="${p}"]`).hidden = p !== parte; }
+  };
+  sec.querySelectorAll('.parte').forEach(b => b.addEventListener('click', () => sec.ver(b.dataset.parte)));
   sec.addEventListener('change', pintar);
-  sec.querySelector('.misma').addEventListener('click', () => {
-    const tapa = sec.querySelector(`input[name="tapa-${n}"]:checked`)?.value;
-    if (!tapa) { toast('Elige primero la tela de la tapa.'); sec.querySelector('[data-paso="tapa"]').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    sec.querySelector(`input[name="base-${n}"][value="${tapa}"]`).checked = true;
-    pintar();
-  });
+  sec.querySelector('.misma').addEventListener('click', () => { sec.querySelector(`input[name="base-${n}"][value="${elegida('tapa')}"]`).checked = true; pintar(); });
+  sec.ver('tapa'); pintar();
   return sec;
 }
 
@@ -203,7 +192,10 @@ async function iniciar() {
     $('aviso').hidden = false;
     return;
   }
-  if (window.simoCompra) window.simoCompra(sesionId, d);
+  if (d.vale) { // reserva hecha con un vale regalo: no hay pago, y la compra ya se contó al vender el vale
+    document.querySelector('.pasos li').textContent = '1 · Fecha ✓';
+    document.querySelector('.tag').textContent = 'Fecha reservada · un último paso';
+  } else if (window.simoCompra) window.simoCompra(sesionId, d);
   const fecha = d.fecha ? fmtLong.format(new Date(d.fecha + 'T12:00:00')) : '';
   $('resumen').textContent = [d.nombre ? `Hola, ${d.nombre}` : '', d.taller, fecha, d.horario, `${d.personas} ${d.personas === 1 ? 'plaza' : 'plazas'}`].filter(Boolean).join(' · ');
   if (d.telas) {
@@ -223,13 +215,13 @@ $('form').addEventListener('submit', async e => {
     const n = i + 1;
     const tapa = sec.querySelector(`input[name="tapa-${n}"]:checked`)?.value;
     const base = sec.querySelector(`input[name="base-${n}"]:checked`)?.value;
-    if (!tapa) { const p = sec.querySelector('[data-paso="tapa"]'); p.classList.add('falta'); primeraFalta ??= p; }
-    if (!base) { const p = sec.querySelector('[data-paso="base"]'); p.classList.add('falta'); primeraFalta ??= p; }
+    for (const [parte, t] of [["tapa", tapa], ["base", base]]) if (!t) { sec.querySelector(`[data-parte="${parte}"]`).classList.add("falta"); primeraFalta ??= { sec, parte }; }
     bolsos.push({ tapa, base, notas: sec.querySelector('textarea').value.trim() });
   });
   if (primeraFalta) {
     toast(secs.length > 1 ? 'Falta elegir alguna tela. Hay que elegir la tapa y la base de cada bolso.' : 'Falta elegir alguna tela: la tapa y la base son obligatorias.');
-    primeraFalta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    primeraFalta.sec.ver(primeraFalta.parte);
+    primeraFalta.sec.scrollIntoView({ behavior: "smooth" });
     return;
   }
   if (local) {
