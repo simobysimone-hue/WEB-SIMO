@@ -7,14 +7,14 @@ export const TAMANOS = { '30x20': 45, '35x17': 45, '30x40': 55, 'ordenador': 57 
 export const TELA_EXTRA = {
   'algodon-blanca': 0, 'algodon-gris': 0, 'algodon-negra': 0,
   'negra': 5, 'roja': 5, 'turquesa': 5, 'marron': 5, 'polipiel-blanca': 5, 'roja-oscura': 5, 'beige': 5, 'plateada': 5,
-  'serpiente-dorada': 5, 'serpiente': 5, 'vaca': 0
+  'serpiente-dorada': 5, 'serpiente': 5
 };
 export const CINTA_EXTRA = {
   'lent-negra-dorada': 3, 'lent-plateada': 3, 'lent-dorada': 3, 'lent-plateada-oscuro': 3,
   'plata-flores': 4, 'plata-malla': 4, 'plata-malla-tachuelas': 4,
   'cadena-dorada': 5, 'cadena-plateada': 5
 };
-export const CINTA_TELA = 3;            // cinta hecha con cualquiera de las telas (menos vaca)
+export const CINTA_TELA = 3;            // cinta hecha con cualquiera de las telas
 export const FLECO_EXTRA = { turquesas: 5, blancos: 5, marrones: 5, negros: 5, rojos: 5, grises: 5, 'negro-plata': 8, 'beige-dorado': 8 };
 export const TACHUELAS = ['plata-3', 'plata-5', 'plata-8', 'plata-estrella', 'plata-lentejuela', 'oro-3', 'oro-5', 'oro-8', 'oro-estrella', 'cobre-3', 'cobre-5', 'cobremet-3', 'cobremet-5'];
 export const TACH_INCLUIDAS = 15, TACH_BASE = 5, TACH_EXTRA = .15;
@@ -114,7 +114,7 @@ export function descuentosOferta(precios) {
 }
 
 export const precioTachas =n =>n ? TACH_BASE + Math.max(0, n - TACH_INCLUIDAS) * TACH_EXTRA : 0;
-const cintaExtra = id => id === 'ninguna' ? 0 : id.startsWith('tela-') ? (id !== 'tela-vaca' && id.slice(5) in TELA_EXTRA ? CINTA_TELA : null) : (CINTA_EXTRA[id] ?? null);
+const cintaExtra = id => id === 'ninguna' ? 0 : id.startsWith('tela-') ? (id.slice(5) in TELA_EXTRA ? CINTA_TELA : null) : (CINTA_EXTRA[id] ?? null);
 
 /* Modelos fijos: bolsos ya diseñados que se compran tal cual, sin pasar por el diseñador.
    En el carrito van como { fijo: 'negro' }. Si cambia un precio, se cambia SOLO aquí.

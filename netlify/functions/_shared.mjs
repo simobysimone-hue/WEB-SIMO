@@ -29,7 +29,7 @@ export const MODALIDADES = {
 export const TELAS = {
   'negra': 'Negra', 'turquesa': 'Turquesa', 'marron': 'Marrón', 'beige': 'Beige',
   'roja-oscura': 'Roja oscura', 'plateada': 'Plateada',
-  'serpiente-dorada': 'Serpiente dorada', 'serpiente': 'Serpiente', 'vaca': 'Vaca'
+  'serpiente-dorada': 'Serpiente dorada', 'serpiente': 'Serpiente'
 };
 
 export function lugarDe(fecha) {

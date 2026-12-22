@@ -46,7 +46,7 @@ function parrafo(x, texto, centroY, { fuente, tam, peso, max, alto, color }) {
 export async function dibujarTarjeta(canvas, v) {
   canvas.width = ANCHO; canvas.height = ALTO;
   const x = canvas.getContext('2d');
-  const [logo, grano, cinta, tacha] = await Promise.all(['brand/logo-negro.png', 'img/grano-cuero.webp', 'img/cinta-lent-dorada.webp', 'img/tachuela-dorada.webp'].map(cargar));
+  const [logo, grano, tacha] = await Promise.all(['brand/logo-negro.png', 'img/grano-cuero.webp', 'img/tachuela-dorada.webp'].map(cargar));
   await Promise.all([`700 60px Caveat`, `600 30px Poppins`, `500 30px Poppins`].map(f => document.fonts.load(f, 'áñ¡')));
 
   x.fillStyle = PAPEL; x.fillRect(0, 0, ANCHO, ALTO);
@@ -59,17 +59,16 @@ export async function dibujarTarjeta(canvas, v) {
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   const luz = x.createRadialGradient(ANCHO * .4, 160, 60, ANCHO * .5, 300, 820); luz.addColorStop(0, 'rgba(255,255,255,.16)'); luz.addColorStop(.6, 'rgba(255,255,255,0)'); luz.addColorStop(1, 'rgba(0,0,0,.35)');
   x.fillStyle = luz; x.fillRect(0, 0, ANCHO, 660);
-  x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 10; x.shadowOffsetY = 4;
-  x.drawImage(cinta, 0, 10, cinta.naturalWidth, cinta.naturalHeight - 20, 0, 56, ANCHO, 90); x.restore();
+
   // Tachuelas siguiendo la curva de la tapa
   for (let k = 0; k <= 10; k++) {
     const u = k / 10, px = 50 + u * (ANCHO - 100), py = 640 - 200 * u * (1 - u) - 46, r = k % 2 ? 11 : 21;
     x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 8; x.shadowOffsetY = 4; x.drawImage(tacha, px - r, py - r, r * 2, r * 2); x.restore();
   }
   x.restore();
-  const claro = logoClaro(logo), lw = 470, lh = lw * claro.height / claro.width;
-  x.drawImage(claro, (ANCHO - lw) / 2, 172, lw, lh);
-  linea(x, 'VALE REGALO', 482, { fuente: IMPACT, tam: 78, color: PAPEL });
+  const claro = logoClaro(logo), lw = 560, lh = lw * claro.height / claro.width;
+  x.drawImage(claro, (ANCHO - lw) / 2, 92, lw, lh);
+  linea(x, 'VALE REGALO', 456, { fuente: IMPACT, tam: 78, color: PAPEL });
 
   // Personalización
   linea(x, 'para', 728, { fuente: MANO, peso: '700', tam: 58, color: BURDEOS });
@@ -95,7 +94,6 @@ export function correoVale(v, { base, enlace }) {
   const html = `<div style="background:#ECE8E1;padding:28px 12px;${texto};color:#0B0B0C">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;border-collapse:separate;background:#F6F5F3;border-radius:6px;overflow:hidden">
 <tr><td align="center" bgcolor="#5E1727" style="background:#5E1727;padding:34px 24px 30px"><img src="${base}/brand/logo-blanco.png" width="190" alt="SIMO" style="display:block;width:190px;height:auto;margin:0 auto 14px;color:#F6F5F3;font-size:34px"><div style="${impact};font-size:36px;letter-spacing:1px;color:#F6F5F3;line-height:1.1">VALE REGALO</div></td></tr>
-<tr><td style="padding:0;line-height:0;font-size:0"><img src="${base}/img/cinta-correo.jpg" width="520" alt="" style="display:block;width:100%;height:auto"></td></tr>
 <tr><td align="center" style="padding:30px 28px 8px"><div style="${mano};font-size:20px;color:#5E1727">para</div><div style="${impact};font-size:46px;line-height:1.1;margin:2px 0 14px">${esc(v.para || 'ti')}</div>
 <div style="${mano};font-size:20px;line-height:1.45;color:#222">${esc(dedicatoria(v))}</div>
 ${v.de ? `<div style="${mano};font-size:20px;color:#5E1727;margin-top:14px">de ${esc(v.de)}</div>` : ''}</td></tr>

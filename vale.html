@@ -40,7 +40,7 @@ h1 em{font-family:Caveat,cursive;font-style:normal;font-weight:700;color:#5E1727
 .mini{position:absolute;left:19%;top:10%;width:62%;height:auto;border-radius:6px;transform:translateZ(1px);visibility:hidden}
 .asoma .mini{visibility:visible;animation:asoma .8s cubic-bezier(.3,.6,.2,1) forwards}
 @keyframes asoma{from{transform:translate3d(0,0,1px)}to{transform:translate3d(0,-52%,1px)}}
-.cinta{position:absolute;left:0;right:0;top:20%;height:21%;background:url(img/cinta-lent-negra-dorada.webp) center/100% 100%}
+.logo{position:absolute;left:50%;top:14%;width:36%;transform:translateX(-50%)}
 .tachas img{position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
 .tarjeta{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;border-radius:10px;overflow:hidden;box-shadow:0 22px 44px -16px rgba(0,0,0,.45);visibility:hidden}
 .tarjeta canvas{display:block;width:100%;height:100%}
@@ -82,7 +82,7 @@ h1 em{font-family:Caveat,cursive;font-style:normal;font-weight:700;color:#5E1727
 <canvas class="mini" id="mini" aria-hidden="true"></canvas>
 <span class="frente cuero"></span>
 <span class="sombra"></span>
-<span class="solapa" id="solapa"><span class="cara dentro"></span><span class="cara fuera cuero"><span class="cinta"></span></span><span class="tachas" id="tachas"></span></span>
+<span class="solapa" id="solapa"><span class="cara dentro"></span><span class="cara fuera cuero"><img class="logo" src="brand/logo-blanco.png" alt=""></span><span class="tachas" id="tachas"></span></span>
 </button>
 </div>
 <div class="despues" id="despues" hidden>
