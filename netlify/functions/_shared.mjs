@@ -1,6 +1,7 @@
 // Lógica compartida de las funciones SIMO para Netlify (sin estado local:
 // Stripe es la fuente de verdad de reservas, plazas e idempotencia de correo).
 import nodemailer from 'nodemailer';
+import { UNIDADES_FIJOS } from '../../precios.mjs';
 
 export const MIN_DATE = '2026-10-23';
 export const MAX_DATE = '2027-02-28';
@@ -116,14 +117,14 @@ export async function stripeGet(endpoint) {
 
 /* Todos los cobros válidos de Stripe (pagados y sin devolución), recorriendo todas las páginas.
    Cada elemento trae { ch, pi }: el cobro y su PaymentIntent con la metadata. */
-export async function cobrosValidos() {
+export async function cobrosValidos({ conDevolucionParcial = false } = {}) {
   const lista = [], vistos = new Set();
   let cursor = '';
   do {
     const r = await stripeGet(`charges?limit=100&expand[]=data.payment_intent${cursor ? `&starting_after=${cursor}` : ''}`);
     const datos = r.data || [];
     for (const ch of datos) {
-      if (ch.status !== 'succeeded' || ch.amount_refunded) continue;
+      if (ch.status !== 'succeeded' || (conDevolucionParcial ? ch.refunded : ch.amount_refunded)) continue;
       const pi = ch.payment_intent;
       if (!pi?.id || vistos.has(pi.id)) continue;
       vistos.add(pi.id);
@@ -132,6 +133,19 @@ export async function cobrosValidos() {
     cursor = r.has_more && datos.length ? datos[datos.length - 1].id : '';
   } while (cursor);
   return lista;
+}
+
+/* Unidades que quedan de cada modelo fijo: las hechas menos las pagadas. Cada pago las guarda en metadata.fijos ('negro:2,rojo:1').
+   Un pedido devuelto entero vuelve a sumar sus unidades; con una devolución parcial siguen contando como vendidas. */
+export async function quedanFijos() {
+  const quedan = { ...UNIDADES_FIJOS };
+  for (const { pi } of await cobrosValidos({ conDevolucionParcial: true })) {
+    for (const x of String(pi.metadata?.fijos || '').split(',')) {
+      const [id, n] = x.split(':');
+      if (Object.hasOwn(quedan, id)) quedan[id] = Math.max(0, quedan[id] - (Number(n) || 0));
+    }
+  }
+  return quedan;
 }
 
 /* Plazas reservadas de una sesión (fecha + modalidad).

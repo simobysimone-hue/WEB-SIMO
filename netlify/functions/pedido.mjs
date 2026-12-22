@@ -1,4 +1,4 @@
-import { json, stripePost } from './_shared.mjs';
+import { json, stripePost, quedanFijos } from './_shared.mjs';
 import { getStore } from '@netlify/blobs';
 import { precioBolso, modeloFijo, envioPedido, OFERTA, ofertaActiva, descuentosOferta } from '../../precios.mjs';
 
@@ -31,6 +31,15 @@ export default async (req) => {
     const line_items = [], metadata = { tipo: 'bolsos', zona, bolsos: String(bolsos.length), ...ORIGEN };
     // Precio y cantidad de cada diseño (lanza DISENO_INVALIDO si algo no existe).
     const filas = bolsos.map(b => ({ precio: precioBolso(b.d || {}), cantidad: Math.max(1, Math.min(10, parseInt(b.cantidad, 10) || 1)) }));
+    // Modelos fijos: hay unidades limitadas. Si Stripe falla al contarlas, no se vende (el error sube).
+    const pedidas = {};
+    bolsos.forEach((b, i) => { if (modeloFijo(b.d)) pedidas[b.d.fijo] = (pedidas[b.d.fijo] || 0) + filas[i].cantidad; });
+    const FIJOS_PEDIDO = {};
+    if (Object.keys(pedidas).length) {
+      const quedan = await quedanFijos();
+      if (Object.entries(pedidas).some(([id, n]) => n > quedan[id])) return json({ error: 'SIN_UNIDADES', quedan }, 409);
+      FIJOS_PEDIDO.fijos = Object.entries(pedidas).map(([id, n]) => `${id}:${n}`).join(',');
+    }
     // Black Friday: lo decide el servidor por la fecha de Madrid. En Stripe de prueba se puede forzar para probarlo.
     const prueba = body.probarOferta === true && String(process.env.STRIPE_SECRET_KEY).startsWith('sk_test_');
     const oferta = ofertaActiva() || prueba;
@@ -66,10 +75,12 @@ export default async (req) => {
       success_url: `${origin}/pedido-ok.html?sesion={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/carrito.html`,
       customer_email: corto(e.email, 200),
+      // Con modelos fijos, la página de pago caduca a los 31 minutos (el mínimo de Stripe es 30), para no pagar tarde uno agotado.
+      ...(FIJOS_PEDIDO.fijos ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
       line_items,
       metadata,
       payment_intent_data: {
-        metadata: { tipo: 'bolsos', zona, nombre: corto(e.nombre, 100), telefono: corto(e.telefono, 40), ...ORIGEN },
+        metadata: { tipo: 'bolsos', zona, nombre: corto(e.nombre, 100), telefono: corto(e.telefono, 40), ...FIJOS_PEDIDO, ...ORIGEN },
         shipping: { name: corto(e.nombre, 100), phone: corto(e.telefono, 40),
           address: { line1: corto(e.direccion, 200), postal_code: corto(e.cp, 20), city: corto(e.ciudad, 100), state: corto(e.provincia, 100), country: corto(e.pais, 2).toUpperCase() } }
       }

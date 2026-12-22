@@ -114,7 +114,10 @@ export const precioTachas =n =>n ? TACH_BASE + Math.max(0, n - TACH_INCLUIDAS) *
 const cintaExtra = id => id === 'ninguna' ? 0 : id.startsWith('tela-') ? (id !== 'tela-vaca' && id.slice(5) in TELA_EXTRA ? CINTA_TELA : null) : (CINTA_EXTRA[id] ?? null);
 
 /* Modelos fijos: bolsos ya diseñados que se compran tal cual, sin pasar por el diseñador.
-   En el carrito van como { fijo: 'negro' }. Si cambia un precio, se cambia SOLO aquí. */
+   En el carrito van como { fijo: 'negro' }. Si cambia un precio, se cambia SOLO aquí.
+   UNIDADES_FIJOS = unidades hechas en total de cada modelo, contando las ya vendidas. Si se hacen más, se suma aquí
+   (por ejemplo, de 4 a 7 si se hacen 3 más). Las vendidas las cuenta el servidor leyendo los pagos de Stripe. */
+export const UNIDADES_FIJOS = { negro: 4, marron: 4, serpiente: 4, rojo: 4 };
 export const FIJOS = {
   negro: { nombre: 'Negro', precio: 49.99, img: 'img/fijo-negro.webp', detalle: 'Cinta de lentejuelas doradas y tachuelas doradas' },
   marron: { nombre: 'Marrón', precio: 49.99, img: 'img/fijo-marron.webp', detalle: 'Cinta de serpiente, tachuelas y flecos marrones' },

@@ -54,6 +54,9 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 .modelo .btn{cursor:pointer;margin-top:12px;padding:13px 10px;width:100%;box-sizing:border-box}
 .modelo .al-carrito{border:0;background:none;padding:10px 0 0;font:600 13px Poppins,system-ui,sans-serif;color:#111;text-decoration:underline;cursor:pointer}
 .modelo .al-carrito:hover{color:#5E1727}
+.modelo .quedan{font-size:12px;font-weight:600;color:#5E1727;margin-top:6px}
+.modelo .btn:disabled{background:#CFCAC2;border-color:#CFCAC2;color:#555;cursor:not-allowed}
+.modelo.agotado img{opacity:.45}
 .modelos-pie{font-size:13px;color:#555;margin:12px 0 0}
 @media (max-width:1000px){.modelos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.modelos{gap:10px}.modelo-info{padding:12px}.modelo h4{font-size:20px}.modelo p{font-size:13px}.modelo .pvp{font-size:22px}.modelo .btn{font-size:12px;letter-spacing:.5px}}
@@ -249,10 +252,10 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 <section class="sec" id="modelos">
 <h3>Elige tu <em>SIMO</em></h3>
 <div class="modelos">
-<article class="modelo"><img src="img/fijo-negro.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO negro con cinta de lentejuelas doradas y tachuelas doradas"><div class="modelo-info"><h4>Negro</h4><p>Cinta de lentejuelas doradas y tachuelas doradas</p><p class="pvp">49,99 €</p><button type="button" class="btn" data-comprar="negro" aria-label="Comprar el bolso Negro">Comprar</button><button type="button" class="al-carrito" data-alcarrito="negro" aria-label="Añadir el bolso Negro al carrito">Añadir al carrito</button></div></article>
-<article class="modelo"><img src="img/fijo-marron.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO marrón con cinta de serpiente, tachuelas y flecos marrones"><div class="modelo-info"><h4>Marrón</h4><p>Cinta de serpiente, tachuelas y flecos marrones</p><p class="pvp">49,99 €</p><button type="button" class="btn" data-comprar="marron" aria-label="Comprar el bolso Marrón">Comprar</button><button type="button" class="al-carrito" data-alcarrito="marron" aria-label="Añadir el bolso Marrón al carrito">Añadir al carrito</button></div></article>
-<article class="modelo"><img src="img/fijo-serpiente.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO de serpiente dorada con flecos a juego"><div class="modelo-info"><h4>Serpiente dorada</h4><p>Serpiente dorada con flecos a juego</p><p class="pvp">44,99 €</p><button type="button" class="btn" data-comprar="serpiente" aria-label="Comprar el bolso Serpiente dorada">Comprar</button><button type="button" class="al-carrito" data-alcarrito="serpiente" aria-label="Añadir el bolso Serpiente dorada al carrito">Añadir al carrito</button></div></article>
-<article class="modelo"><img src="img/fijo-rojo.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO rojo con tachuelas plateadas y flecos rojos"><div class="modelo-info"><h4>Rojo</h4><p>Tachuelas plateadas y flecos rojos</p><p class="pvp">44,99 €</p><button type="button" class="btn" data-comprar="rojo" aria-label="Comprar el bolso Rojo">Comprar</button><button type="button" class="al-carrito" data-alcarrito="rojo" aria-label="Añadir el bolso Rojo al carrito">Añadir al carrito</button></div></article>
+<article class="modelo"><img src="img/fijo-negro.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO negro con cinta de lentejuelas doradas y tachuelas doradas"><div class="modelo-info"><h4>Negro</h4><p>Cinta de lentejuelas doradas y tachuelas doradas</p><p class="pvp">49,99 €</p><p class="quedan" hidden></p><button type="button" class="btn" data-comprar="negro" aria-label="Comprar el bolso Negro">Comprar</button><button type="button" class="al-carrito" data-alcarrito="negro" aria-label="Añadir el bolso Negro al carrito">Añadir al carrito</button></div></article>
+<article class="modelo"><img src="img/fijo-marron.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO marrón con cinta de serpiente, tachuelas y flecos marrones"><div class="modelo-info"><h4>Marrón</h4><p>Cinta de serpiente, tachuelas y flecos marrones</p><p class="pvp">49,99 €</p><p class="quedan" hidden></p><button type="button" class="btn" data-comprar="marron" aria-label="Comprar el bolso Marrón">Comprar</button><button type="button" class="al-carrito" data-alcarrito="marron" aria-label="Añadir el bolso Marrón al carrito">Añadir al carrito</button></div></article>
+<article class="modelo"><img src="img/fijo-serpiente.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO de serpiente dorada con flecos a juego"><div class="modelo-info"><h4>Serpiente dorada</h4><p>Serpiente dorada con flecos a juego</p><p class="pvp">44,99 €</p><p class="quedan" hidden></p><button type="button" class="btn" data-comprar="serpiente" aria-label="Comprar el bolso Serpiente dorada">Comprar</button><button type="button" class="al-carrito" data-alcarrito="serpiente" aria-label="Añadir el bolso Serpiente dorada al carrito">Añadir al carrito</button></div></article>
+<article class="modelo"><img src="img/fijo-rojo.webp" width="1024" height="900" loading="lazy" alt="Bolso SIMO rojo con tachuelas plateadas y flecos rojos"><div class="modelo-info"><h4>Rojo</h4><p>Tachuelas plateadas y flecos rojos</p><p class="pvp">44,99 €</p><p class="quedan" hidden></p><button type="button" class="btn" data-comprar="rojo" aria-label="Comprar el bolso Rojo">Comprar</button><button type="button" class="al-carrito" data-alcarrito="rojo" aria-label="Añadir el bolso Rojo al carrito">Añadir al carrito</button></div></article>
 </div>
 <p class="modelos-pie" role="status" id="modelos-aviso">El envío va aparte. ¿Prefieres uno a tu gusto? <a href="#disena" style="text-decoration:underline">Diséñalo tú</a>.</p>
 </section>
@@ -296,6 +299,6 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 </footer>
 
 </div>
-<script type="module" src="disena.js?v=20261222a"></script>
+<script type="module" src="disena.js?v=20261222b"></script>
 </body>
 </html>
