@@ -10,7 +10,8 @@ export const fechaLarga = iso => new Intl.DateTimeFormat('es-ES', { day: 'numeri
 const dedicatoria = v => v.mensaje ? `«${v.mensaje}»` : 'Una tarde para crear un bolso que no tiene nadie más.';
 export const plazas = n => Number(n) === 1 ? '1 persona' : `${Number(n)} personas`;
 
-const cargar = src => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
+const cargadas = {}; // cada imagen se descarga una sola vez, aunque la tarjeta se redibuje al escribir
+const cargar = src => cargadas[src] ||= new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete cargadas[src]; mal(new Error(src)); }; i.src = src; });
 
 /* El logo es negro con el anillo amarillo: se pasa a claro sin tocar el anillo. */
 function logoClaro(img) {
@@ -105,4 +106,21 @@ ${v.de ? `<div style="${mano};font-size:20px;color:#5E1727;margin-top:14px">de $
 </table><p style="text-align:center;font-size:12px;color:#666;margin:16px 0 0">SIMO · Made to be yours · Madrid</p></div>`;
   const text = `${asunto}\n\nPara ${v.para || 'ti'}\n${dedicatoria(v)}\n${v.de ? `De ${v.de}\n` : ''}\nTaller Customiza tu SIMO · ${plazas(v.personas || 1)}\nCódigo: ${v.codigo}\nVálido hasta el ${fechaLarga(v.caduca)}\n\nAbre tu regalo y elige tu fecha: ${enlace}\n\nSIMO · Madrid`;
   return { asunto, html, text };
+}
+
+/* Justificante para quien paga. Sin enviadoA, es quien entregará la tarjeta en mano. */
+export function correoComprador(v, { base, enlace, total, enviadoA }) {
+  const importe = ((total || 0) / 100).toFixed(2).replace('.', ',') + ' €';
+  const asunto = enviadoA ? `Tu regalo para ${v.para} ya está enviado` : `Tu vale regalo para ${v.para} está listo`;
+  const que = enviadoA ? `Hemos enviado la tarjeta a ${enviadoA}. Si no la ve, que mire en correo no deseado, o pásale tú el enlace.`
+    : 'Abre la tarjeta para descargarla e imprimirla, o envíale el enlace a quien quieras.';
+  const uso = `Quien lo reciba elige su fecha en la web con el código, sin pagar nada, hasta el ${fechaLarga(v.caduca)}. Guarda este correo: quien tenga el código puede usarlo.`;
+  const filas = [['Para', v.para], ['Taller', `Customiza tu SIMO · ${plazas(v.personas)}`], ['Código', v.codigo], ['Total pagado', importe]];
+  const html = `<div style="background:#ECE8E1;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#0B0B0C"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#F6F5F3;border-radius:6px;overflow:hidden">
+<tr><td align="center" bgcolor="#5E1727" style="background:#5E1727;padding:24px"><img src="${base}/brand/logo-blanco.png" width="140" alt="SIMO" style="display:block;width:140px;height:auto;margin:0 auto;color:#F6F5F3;font-size:28px"></td></tr>
+<tr><td style="padding:28px"><p style="font-family:Impact,Haettenschweiler,'Arial Black',sans-serif;font-size:28px;line-height:1.15;margin:0 0 12px">${esc(asunto)}</p><p style="font-size:15px;line-height:1.6;margin:0 0 18px">${esc(que)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.8">${filas.map(([a, b]) => `<tr><td style="padding-right:18px;color:#555">${a}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</table>
+<p style="margin:22px 0"><a href="${esc(enlace)}" style="display:inline-block;background:#0B0B0C;color:#F6F5F3;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px;padding:15px 26px;border-radius:6px">VER LA TARJETA</a></p>
+<p style="font-size:13px;color:#555;line-height:1.6;margin:0">${esc(uso)}</p></td></tr></table></div>`;
+  return { asunto, html, text: `${asunto}\n\n${que}\n\n${filas.map(f => f.join(': ')).join('\n')}\n\nVer la tarjeta: ${enlace}\n\n${uso}\n\nSIMO · Madrid` };
 }

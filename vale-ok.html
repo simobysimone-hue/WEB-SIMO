@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SIMO · Tu regalo está listo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:#F6F5F3;color:#0B0B0C;font-family:Poppins,system-ui,sans-serif;font-size:16px;line-height:1.55}
+a{color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 24px;border-bottom:1px solid #E2DED6}
+header img{height:40px;display:block}
+header nav{display:flex;gap:22px;font-family:Caveat,cursive;font-size:24px;line-height:1}
+header a{text-decoration:none}
+main{max-width:1000px;margin:0 auto;padding:44px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:48px;align-items:center}
+main.solo{grid-template-columns:minmax(0,600px);justify-content:center}
+h1{font-family:Impact,"Arial Black",sans-serif;font-weight:400;font-size:56px;line-height:1.02;letter-spacing:.5px;color:#5E1727;margin:0 0 14px;text-wrap:balance}
+h1 em{font-family:Caveat,cursive;font-style:normal;font-weight:700;color:#0B0B0C}
+p{margin:0 0 14px}
+canvas{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 22px 44px -16px rgba(0,0,0,.45)}
+.codigo b{font-family:Impact,"Arial Black",sans-serif;font-weight:400;font-size:24px;letter-spacing:.5px;color:#5E1727;white-space:nowrap;margin-left:6px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 24px;border:2px solid #0B0B0C;border-radius:6px;background:#0B0B0C;color:#F6F5F3;font:600 13px Poppins,system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;text-decoration:none;cursor:pointer}
+.btn:hover{background:#5E1727;border-color:#5E1727}
+.linea{background:transparent;color:#0B0B0C}
+.linea:hover{background:#0B0B0C;border-color:#0B0B0C;color:#F6F5F3}
+.btn:focus-visible{outline:3px solid #5E1727;outline-offset:3px}
+.nota{font-size:14px;color:#555}
+@media (max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:28px;padding:32px 20px}h1{font-size:42px}canvas{max-width:360px;margin:0 auto}.btns .btn{width:100%}}
+@media (max-width:480px){header{padding:10px 16px}header img{height:32px}header nav{gap:12px;font-size:20px}}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="961b1e2b-0403-421f-922b-cc89f5d497ac" data-domains="simoby.netlify.app"></script>
+<script defer src="seguimiento.js?v=20261123"></script>
+</head>
+<body>
+<header><a href="index.html" aria-label="SIMO, inicio"><img src="brand/logo-negro.png" alt="SIMO"></a><nav><a href="bolsos.html">Bolsos</a><a href="talleres.html">Talleres</a><a href="index.html#contacto">Contacto</a></nav></header>
+<main id="main" class="solo">
+<div>
+<h1 id="titulo">Preparando tu regalo…</h1>
+<p id="texto" role="status"></p>
+<div id="listo" hidden>
+<p class="codigo">Código: <b id="codigo"></b></p>
+<div class="btns"><a class="btn" id="abrir" target="_blank" rel="noopener">Ver la tarjeta</a><button type="button" class="btn linea" id="descargar">Descargar</button><button type="button" class="btn linea" id="copiar">Copiar enlace</button></div>
+<p class="nota" id="nota"></p>
+</div>
+</div>
+<canvas id="tarjeta" role="img" hidden></canvas>
+</main>
+<script type="module">
+import { dibujarTarjeta, fechaLarga } from './vale-tarjeta.mjs';
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), id = q.get('sesion') || '';
+const espera = ms => new Promise(r => setTimeout(r, ms));
+let d = null, enlace = '';
+
+async function cargar() {
+  if (q.has('demo') && location.hostname === 'localhost') { try { d = JSON.parse(sessionStorage.getItem('simo-vale-demo')); } catch {} if (d) return; }
+  // El pago puede tardar unos segundos en constar: se intenta varias veces antes de avisar.
+  for (let i = 0; id && i < 5; i++) {
+    try { const r = await fetch('/api/vale?sesion=' + encodeURIComponent(id)); if (r.ok) { d = await r.json(); return; } if (r.status === 400 || r.status === 404) return; } catch {}
+    await espera(2000);
+  }
+}
+await cargar();
+if (!d) {
+  $('titulo').textContent = 'No encontramos el pago';
+  $('texto').innerHTML = 'Si acabas de pagar, espera un minuto y recarga la página. Si sigue igual, escríbenos a <a href="mailto:simobysimone@gmail.com">simobysimone@gmail.com</a>.';
+} else {
+  enlace = q.has('demo') ? `${location.origin}/vale.html?demo` : `${location.origin}/vale.html#${d.codigo}`;
+  $('titulo').innerHTML = 'Regalo <em>listo.</em>';
+  $('texto').textContent = d.enviado === false ? 'Ya está pagado, pero el correo no ha salido todavía. Descarga la tarjeta o copia el enlace para no perderlo.' : d.enviadoA ? `Hemos enviado la tarjeta de ${d.para} a ${d.enviadoA}. A ti te llega una copia con el código.` : `La tarjeta de ${d.para} ya es tuya. Descárgala para imprimirla o comparte el enlace. También te la enviamos por correo.`;
+  $('codigo').textContent = d.codigo; $('abrir').href = enlace;
+  $('nota').textContent = `Quien lo reciba elige su fecha con el código, hasta el ${fechaLarga(d.caduca)}. No compartas el código con nadie más: quien lo tenga puede usarlo.`;
+  $('listo').hidden = false;
+  if (!q.has('demo')) window.simoCompra?.(id, { estado: 'paid', modalidad: 'vale', taller: 'Vale regalo', personas: d.personas, importe: d.importe });
+  try { await dibujarTarjeta($('tarjeta'), d); $('tarjeta').setAttribute('aria-label', `Tarjeta del vale regalo para ${d.para}`); $('tarjeta').hidden = false; $('main').classList.remove('solo'); } catch { $('descargar').hidden = true; }
+}
+$('copiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText(enlace); $('copiar').textContent = 'Copiado'; } catch { prompt('Copia este enlace:', enlace); } setTimeout(() => { $('copiar').textContent = 'Copiar enlace'; }, 2500); });
+$('descargar').addEventListener('click', () => $('tarjeta').toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `vale-simo-${d.codigo}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'));
+</script>
+</body>
+</html>

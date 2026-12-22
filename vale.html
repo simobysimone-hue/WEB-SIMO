@@ -120,7 +120,7 @@ async function preparar(v) {
   await dibujarTarjeta($('tarjeta'), v);
   const m = $('mini'); m.width = 540; m.height = 720; m.getContext('2d').drawImage($('tarjeta'), 0, 0, 540, 720);
   $('tarjeta').setAttribute('aria-label', `Vale regalo para ${v.para || 'ti'}${v.de ? `, de ${v.de}` : ''}. ${v.mensaje || ''} Taller Customiza tu SIMO, ${plazas(v.personas)}. Código ${v.codigo}. Válido hasta el ${fechaLarga(v.caduca)}.`);
-  $('codigo').textContent = v.codigo; $('elegir').href = `talleres.html?vale=${encodeURIComponent(v.codigo)}#reservar`;
+  $('codigo').textContent = v.codigo; $('elegir').hidden = !!v.estado && v.estado !== 'activo';
   $('titulo').innerHTML = 'Tienes un <em>regalo</em>'; $('sub').textContent = v.de ? `${v.de} ha pensado en ti. Toca el bolso para abrirlo.` : 'Toca el bolso para abrirlo.';
   $('despues').hidden = true; escena.className = 'escena cerrado'; escena.hidden = false; $('bolso').disabled = false; $('tachas').style.visibility = ''; forma();
 }
@@ -135,21 +135,37 @@ async function abrir() {
     escena.className = 'escena saliendo'; await espera(850);
   }
   escena.className = 'escena abierto'; $('tachas').style.visibility = 'hidden';
-  $('titulo').innerHTML = 'Vas a customizar <em>tu SIMO</em>'; $('sub').textContent = 'Elige el día que quieras. No tienes que pagar nada.';
+  $('titulo').innerHTML = 'Vas a customizar <em>tu SIMO</em>';
+  const dia = vale.fecha && new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(vale.fecha + 'T12:00:00'));
+  $('sub').textContent = dia ? `Ya tienes tu fecha: ${dia}.` : vale.estado === 'caducado' ? `Este vale caducó el ${fechaLarga(vale.caduca)}. Escríbenos y lo vemos.` : 'Elige el día que quieras. No tienes que pagar nada.';
   $('despues').hidden = false; $('elegir').focus({ preventScroll: true });
 }
 $('bolso').addEventListener('click', abrir);
+// El código pasa a Talleres sin ir en la dirección, para que no llegue a las estadísticas.
+$('elegir').addEventListener('click', () => { try { sessionStorage.setItem('simo-vale', vale.codigo); } catch {} });
 $('copiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText(vale.codigo); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = 'Selecciona el código para copiarlo'; } setTimeout(() => { $('copiar').textContent = 'Copiar'; }, 2500); });
 $('descargar').addEventListener('click', () => $('tarjeta').toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `vale-simo-${vale.codigo}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'));
 
-// De momento solo hay vista de prueba (?demo). El vale real llegará del servidor con su código.
-if (q.has('demo')) {
-  const v = { para: 'Lucía', de: 'Marta', mensaje: 'Feliz cumple. Nos vamos de taller, tú pones el vino y yo las tachuelas.', personas: 2, codigo: 'SIMO-7K4P-X2QD', caduca: '2027-12-22' };
+const noEsta = (titulo, sub) => { escena.hidden = true; $('despues').hidden = true; $('titulo').textContent = titulo; $('sub').innerHTML = sub; };
+async function cargar() {
+  $('sub').textContent = 'Un momento…';
+  try {
+    const r = await fetch('/api/vale?codigo=' + encodeURIComponent(location.hash.slice(1)));
+    if (r.ok) return await preparar(await r.json());
+    if (r.status !== 404) throw new Error();
+    noEsta('No encontramos este vale', 'Revisa el enlace o escríbenos a <a href="mailto:simobysimone@gmail.com">simobysimone@gmail.com</a>.');
+  } catch { noEsta('Ahora no podemos abrirlo', 'Recarga la página en un momento. Si sigue igual, escríbenos a <a href="mailto:simobysimone@gmail.com">simobysimone@gmail.com</a>.'); }
+}
+
+// Vista de prueba, solo en la copia local: vale.html?demo
+if (q.has('demo') && location.hostname === 'localhost') {
+  let guardado = {}; try { guardado = JSON.parse(sessionStorage.getItem('simo-vale-demo')) || {}; } catch {}
+  const v = { para: 'Lucía', de: 'Marta', mensaje: 'Feliz cumple. Nos vamos de taller, tú pones el vino y yo las tachuelas.', personas: 2, codigo: 'SIMO-7K4P-X2QD', caduca: '2027-12-22', ...guardado };
   const f = $('f'); for (const k of ['para', 'de', 'mensaje', 'personas']) f.elements[k].value = v[k];
   f.addEventListener('submit', async e => { e.preventDefault(); Object.assign(v, Object.fromEntries(new FormData(f))); await preparar(v); scrollTo({ top: 0, behavior: quieto ? 'auto' : 'smooth' }); });
   $('demo').hidden = false; preparar(v);
 } else {
-  $('titulo').textContent = 'No encontramos este vale'; $('sub').innerHTML = 'Revisa el enlace o escríbenos a <a href="mailto:simobysimone@gmail.com">simobysimone@gmail.com</a>.';
+  addEventListener('hashchange', cargar); cargar();
 }
 </script>
 </body>

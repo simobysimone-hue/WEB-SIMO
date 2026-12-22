@@ -203,7 +203,10 @@ async function iniciar() {
     $('aviso').hidden = false;
     return;
   }
-  if (window.simoCompra) window.simoCompra(sesionId, d);
+  if (d.vale) { // reserva hecha con un vale regalo: no hay pago, y la compra ya se contó al vender el vale
+    document.querySelector('.pasos li').textContent = '1 · Fecha ✓';
+    document.querySelector('.tag').textContent = 'Fecha reservada · un último paso';
+  } else if (window.simoCompra) window.simoCompra(sesionId, d);
   const fecha = d.fecha ? fmtLong.format(new Date(d.fecha + 'T12:00:00')) : '';
   $('resumen').textContent = [d.nombre ? `Hola, ${d.nombre}` : '', d.taller, fecha, d.horario, `${d.personas} ${d.personas === 1 ? 'plaza' : 'plazas'}`].filter(Boolean).join(' · ');
   if (d.telas) {

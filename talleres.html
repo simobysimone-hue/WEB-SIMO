@@ -59,6 +59,24 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 .taller .price small{font-family:Poppins,system-ui,sans-serif;font-size:13px;color:#555;margin-left:6px}
 .taller .inc{font-size:13px;color:#555}
 .taller .btn{margin-top:auto;align-self:stretch;text-align:center}
+.taller .regalo{font-size:14px;text-align:center}
+.taller .regalo a,.enlace{text-decoration:underline;text-underline-offset:3px}
+.usar-vale summary{cursor:pointer;font-weight:600;font-size:15px}
+.vale-fila{display:flex;gap:8px;margin-top:12px;max-width:460px}
+.booking .vale-fila input{text-transform:uppercase;flex:1;min-width:0}
+.booking .vale-fila input::placeholder{text-transform:none}
+.vale-fila .btn{padding:0 20px;height:42px;cursor:pointer}
+.vale-puesto{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:#5E1727;color:#F6F5F3;border-radius:6px;padding:14px 16px;font-size:15px}
+.vale-puesto p{margin:0}
+.vale-puesto button{border:0;background:none;color:inherit;font:600 14px Poppins,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0}
+.regalar{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.regalar-tarjeta{position:sticky;top:84px}
+.regalar-tarjeta canvas{display:block;width:100%;height:auto;aspect-ratio:3/4;border-radius:10px;box-shadow:0 22px 44px -16px rgba(0,0,0,.45);background:#F6F5F3}
+.campo{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.campo small{font-weight:400;color:#555;font-size:13px}
+.booking textarea{border:1px solid #111;border-radius:6px;padding:10px 12px;font:14px/1.5 Poppins,system-ui,sans-serif;background:#fff;color:#111;box-sizing:border-box;width:100%;resize:vertical}
+.pila{display:flex;flex-direction:column;gap:14px}
+@media (max-width:820px){.regalar{grid-template-columns:minmax(0,1fr)}.regalar-tarjeta{position:static;max-width:340px;margin:0 auto;width:100%}}
 .step b{font-family:Impact,"Arial Black",sans-serif;font-weight:400;font-size:40px;line-height:1;color:#5E1727}
 .step h4{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0}
 .step p{margin:0;font-size:14px}
@@ -180,6 +198,7 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 <p class="price">54,99 €<small>por persona</small></p>
 <p class="inc">Incluye todos los materiales necesarios, además de vino ilimitado y picoteo.</p>
 <a class="btn" href="#reservar" >Reservar Customiza tu SIMO</a>
+<p class="regalo">¿Es para otra persona? <a href="#regalar">Regala un taller</a></p>
 </article>
 </div>
 </section>
@@ -213,6 +232,14 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 <h3>Guardaos <span class="hand">un rato.</span></h3>
 <form id="booking-form" class="booking" novalidate>
 
+<div>
+<details class="usar-vale" id="vale-box">
+<summary>Tengo un vale regalo</summary>
+<div class="vale-fila"><input type="text" id="vale-codigo" aria-label="Código del vale regalo" placeholder="SIMO-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button type="button" class="btn" id="vale-usar">Usar</button></div>
+</details>
+<div class="vale-puesto" id="vale-puesto" hidden><p id="vale-texto"></p><button type="button" id="vale-quitar">Quitar vale</button></div>
+<p class="toast" id="vale-toast" role="status" style="margin-top:12px" hidden></p>
+</div>
 
 <fieldset>
 <legend>1 · Elige tu día</legend>
@@ -251,19 +278,62 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 </div>
 </fieldset>
 
-<button type="submit" class="btn pay" id="pay-button"><span>Reservar y pagar ·</span> <span id="pay-total">54,99 €</span></button>
-<p class="note">Pago seguro con Stripe (tarjeta y otros métodos). Recibiréis la confirmación por email. Al reservar aceptas la política de cancelación (abajo, en «¿Y si necesito cancelar?»).</p>
+<button type="submit" class="btn pay" id="pay-button"><span id="pay-text">Reservar y pagar ·</span> <span id="pay-total">54,99 €</span></button>
+<p class="note"><span id="pay-note">Pago seguro con Stripe (tarjeta y otros métodos). </span>Recibiréis la confirmación por email. Al reservar aceptas la política de cancelación (abajo, en «¿Y si necesito cancelar?»).</p>
 <p class="toast" id="toast" role="status" hidden></p>
 </form>
 </section>
 
+<section class="sec" id="regalar">
+<p class="tag">05 · Regalar</p>
+<h3>Regala un taller, <span class="hand">ya elegirá el día.</span></h3>
+<div class="regalar">
+<div class="regalar-tarjeta"><canvas id="gift-card" width="1080" height="1440" role="img" aria-label="Vista previa de la tarjeta de regalo con tus textos"></canvas></div>
+<form id="gift-form" class="booking" novalidate>
+<fieldset>
+<legend>1 · La tarjeta</legend>
+<div class="pila">
+<div class="grid g2">
+<label class="campo">Para<input type="text" name="para" maxlength="40" autocomplete="off"></label>
+<label class="campo">De parte de<input type="text" name="de" maxlength="40" autocomplete="off"></label>
+</div>
+<label class="campo">Dedicatoria (opcional)<textarea name="mensaje" rows="3" maxlength="160"></textarea><small id="gift-count">0 de 160</small></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>2 · ¿Para cuántas personas?</legend>
+<div class="people-row">
+<div class="people"><select name="personas" aria-label="Personas del vale"></select></div>
+<p class="total"><span>Total</span><strong id="gift-total">54,99 €</strong></p>
+</div>
+<p class="note" style="margin:12px 0 0">Si es para varias, vienen juntas el mismo día.</p>
+</fieldset>
+<fieldset>
+<legend>3 · ¿Cómo lo entregamos?</legend>
+<div class="pila">
+<div class="grid g2">
+<label class="mode"><input type="radio" name="entrega" value="email" checked><span><b>Por correo</b><small>Le llega en cuanto pagues</small></span></label>
+<label class="mode"><input type="radio" name="entrega" value="mano"><span><b>Se la doy yo</b><small>Te llega a ti, para imprimir o reenviar</small></span></label>
+</div>
+<label class="campo" id="gift-email-row">Email de quien recibe el regalo<input type="email" name="emailRegalo" autocomplete="off"></label>
+<label class="campo">Tu email<input type="email" name="email" autocomplete="email"><small>Te enviamos el justificante y una copia del código.</small></label>
+</div>
+</fieldset>
+<button type="submit" class="btn pay" id="gift-pay">Regalar y pagar · <span id="gift-pay-total">54,99 €</span></button>
+<p class="note">Pago seguro con Stripe. El vale sirve durante 12 meses desde la compra, para cualquier taller Customiza tu SIMO con plazas libres.</p>
+<p class="toast" id="gift-toast" role="status" hidden></p>
+</form>
+</div>
+</section>
+
 <section class="sec faq">
-<p class="tag">05 · Por si acaso</p>
+<p class="tag">06 · Por si acaso</p>
 <h3>¿Dudas? <span class="hand">Mirad aquí.</span></h3>
 <details><summary>¿Tengo que saber coser?</summary><p>No. Partes de un bolso base y lo decoras a tu gusto con flecos, lentejuelas, tachuelas, pegatinas y cintas. Te guiamos en cada paso.</p></details>
 <details><summary>¿Me llevo el bolso ese día?</summary><p>Sí. Salís con vuestro SIMO terminado y listo para estrenar.</p></details>
 <details><summary>¿Puedo venir sola?</summary><p>Claro. El grupo es de 20 personas como máximo y la mesa se comparte. También podéis venir en grupo, o reservar el taller entero.</p></details>
 <details><summary>¿Qué incluye el precio?</summary><p>Customiza tu SIMO (54,99 €): dos horas y media de taller y todos los materiales necesarios, además de vino ilimitado y picoteo. Y vuestro SIMO terminado.</p></details>
+<details><summary>¿Cómo funciona el vale regalo?</summary><p>Quien lo recibe abre su tarjeta, pulsa «Elegir mi fecha» y reserva con su código, sin pagar nada. Tiene 12 meses desde la compra para elegir el día. El vale se usa una sola vez y para todas sus personas a la vez. Después, los cambios de fecha siguen las mismas condiciones que cualquier reserva.</p></details>
 <details><summary>¿Por dónde se entra?</summary><p>Es en la Casa de las Alajas (Madrid centro). Los viernes se entra por C/ Hileras 18 y los sábados, por C/ San Martín 5.</p></details>
 <details><summary>¿Y si necesito cancelar?</summary>
 <p>En SIMO preparamos cada taller con mimo, con plazas limitadas y materiales personalizados para cada participante. Si necesitas cancelar o cambiar tu reserva, estas son las condiciones:</p>
@@ -284,6 +354,7 @@ h2,h3{font-family:Impact,"Arial Black",sans-serif;font-weight:400;letter-spacing
 </footer>
 
 </div>
-<script src="talleres.js?v=20261222a"></script>
+<script src="talleres.js?v=20261222b"></script>
+<script type="module" src="regalar.mjs?v=20261222b"></script>
 </body>
 </html>

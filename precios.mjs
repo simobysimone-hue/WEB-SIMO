@@ -101,6 +101,9 @@ export const diaMadrid = (f = new Date()) =>
 export const ofertaActiva = (f = new Date()) => { const d = diaMadrid(f); return d >= OFERTA.desde && d <= OFERTA.hasta; };
 /* Talleres en Black Friday: 20 % en las reservas que se pagan esos días (para cualquier fecha de taller). Precio en céntimos. */
 export const OFERTA_TALLERES = { descuento: 0.20, texto: '20 % en talleres' };
+/* Vale regalo del taller Customiza tu SIMO: precio por persona (céntimos), meses para usarlo y personas por vale.
+   Sin ofertas: siempre vale lo mismo que la plaza que da derecho a reservar. */
+export const VALE = { precio: 5499, meses: 12, maximo: 10 };
 export const precioTallerOferta = centimos => Math.round(centimos * (1 - OFERTA_TALLERES.descuento));
 /* Recibe el precio (€) de cada unidad y devuelve el descuento (€) de cada una, en el mismo orden. */
 export function descuentosOferta(precios) {

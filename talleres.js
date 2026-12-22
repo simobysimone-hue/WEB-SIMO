@@ -68,6 +68,8 @@ const nowY = today.getFullYear(), nowM = today.getMonth();
 let monthOffset = 0;
 let selectedDate = null;
 const modalidad = 'customiza'; // único taller desde enero de 2027
+let vale = null; // vale regalo aplicado: { codigo, de, personas }
+const necesarias = () => vale ? vale.personas : 1; // plazas que hacen falta para poder elegir un día
 let availability = {}; // 'YYYY-MM-DD|modalidad' -> plazas ya reservadas
 
 function libres(fecha, mod = modalidad) {
@@ -107,14 +109,15 @@ function renderCalendar() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = String(d);
-    if (workshop && free > 0) {
+    if (workshop && free >= necesarias()) {
       btn.className = 'available' + (selectedDate === key ? ' selected' : '');
       btn.setAttribute('aria-label', `${fmtLong.format(new Date(y, m, d))}, ${ses.horario}, ${free} plazas libres`);
       btn.addEventListener('click', () => selectDate(key));
     } else {
       btn.disabled = true;
-      btn.className = workshop ? 'full' : '';
-      if (workshop) {
+      btn.className = workshop && !free ? 'full' : '';
+      if (workshop && free) btn.setAttribute('aria-label', `${fmtLong.format(new Date(y, m, d))}, solo quedan ${free} plazas`);
+      else if (workshop) {
         btn.replaceChildren(Object.assign(document.createElement('span'), { textContent: String(d) }), Object.assign(document.createElement('small'), { textContent: 'Lleno' }));
         btn.setAttribute('aria-label', `${fmtLong.format(new Date(y, m, d))}, completo`);
       }
@@ -129,12 +132,12 @@ function renderCalendar() {
 
 function selectDate(key) {
   const ses = sesion(key, modalidad);
-  if (!ses || libres(key) <= 0) { clearDate(); return; }
+  if (!ses || libres(key) < necesarias()) { clearDate(); return; }
   selectedDate = key;
   const free = libres(key);
   $('date-selection').textContent = `${MODALIDADES[modalidad].nombre} · ${fmtLong.format(new Date(key + 'T12:00:00'))} · ${ses.horario} · Casa de las Alajas, entrada por ${entradaDe(key)} · quedan ${free} ${free === 1 ? 'plaza' : 'plazas'}`;
   fillPeople(free);
-  $('spots-note').hidden = false;
+  $('spots-note').hidden = !!vale;
   $('spots-note').textContent = `Máximo ${free} ${free === 1 ? 'plaza' : 'plazas'} en esta sesión.`;
   updateTotal();
   renderCalendar();
@@ -153,6 +156,9 @@ const people = $('people');
 function fillPeople(max) {
   const prev = Number(people.value) || 1;
   people.replaceChildren();
+  // Con un vale, las personas son las que se regalaron.
+  people.disabled = $('people-minus').disabled = $('people-plus').disabled = !!vale;
+  if (vale) { people.append(new Option(`${vale.personas} ${vale.personas === 1 ? 'persona' : 'personas'}`, String(vale.personas))); return; }
   for (let i = 1; i <= Math.max(1, max); i++) {
     people.append(new Option(`${i} ${i === 1 ? 'persona' : 'personas'}`, String(i)));
   }
@@ -161,11 +167,13 @@ function fillPeople(max) {
 function updateTotal() {
   const ses = selectedDate && sesion(selectedDate, modalidad);
   const base = ses ? ses.precio : PRECIO_BASE[modalidad], n = Number(people.value || 1);
-  const total = money.format(n * precioFinal(base) / 100);
+  const total = money.format(vale ? 0 : n * precioFinal(base) / 100);
   $('total').textContent = total;
-  $('pay-total').textContent = total;
+  $('pay-total').textContent = vale ? '' : total;
+  $('pay-text').textContent = vale ? 'Confirmar mi fecha' : 'Reservar y pagar ·';
+  $('pay-note').hidden = !!vale;
   const antes = $('total-antes');
-  if (antes) { antes.hidden = !BF_ON; antes.textContent = money.format(n * base / 100); }
+  if (antes) { antes.hidden = !BF_ON || !!vale; antes.textContent = money.format(n * base / 100); }
 }
 
 /* El calendario se abre en el primer mes que tenga alguna fecha libre. */
@@ -174,7 +182,7 @@ function primerMesConPlazas() {
   for (let k = 0; ; k++) {
     const b = new Date(nowY, nowM + k, 1), y = b.getFullYear(), m = b.getMonth();
     if (iso(y, m, 1) > MAX_DATE) return 0;
-    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) if (iso(y, m, d) >= hoy && libres(iso(y, m, d)) > 0) return k;
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) if (iso(y, m, d) >= hoy && libres(iso(y, m, d)) >= necesarias()) return k;
   }
 }
 
@@ -194,6 +202,9 @@ const ERRORES = {
   PERSONAS_INVALIDAS: 'Revisa el número de personas.',
   NOMBRE_INVALIDO: 'Escribe tu nombre.',
   EMAIL_INVALIDO: 'Revisa el email.',
+  VALE_NO_ENCONTRADO: 'No encontramos ese código. Revísalo: tiene la forma SIMO-XXXX-XXXX.',
+  VALE_USADO: 'Este vale ya se ha usado. La fecha está en el correo de confirmación.',
+  VALE_CADUCADO: 'Este vale ha caducado. Escríbenos y lo vemos.',
   LOCAL: 'Estás en la copia local (localhost): aquí no se puede pagar. En la web publicada este botón lleva al pago con Stripe.'
 };
 
@@ -203,6 +214,43 @@ $('people-minus').addEventListener('click', () => { people.value = String(Math.m
 $('people-plus').addEventListener('click', () => { people.value = String(Math.min(people.options.length, Number(people.value) + 1)); updateTotal(); });
 people.addEventListener('change', updateTotal);
 
+
+/* ---- Vale regalo: con un código válido no se paga y las personas son las del vale ---- */
+function avisoVale(msg) { $('vale-toast').textContent = msg; $('vale-toast').hidden = !msg; }
+function ponerVale(v) {
+  vale = v;
+  try { if (v) sessionStorage.setItem('simo-vale', v.codigo); else sessionStorage.removeItem('simo-vale'); } catch { /* modo privado */ }
+  avisoVale('');
+  $('toast').hidden = true;
+  $('vale-box').hidden = !!v;
+  $('vale-puesto').hidden = !v;
+  if (v) $('vale-texto').textContent = `Vale ${v.de ? `de ${v.de} ` : ''}para ${v.personas} ${v.personas === 1 ? 'persona' : 'personas'}. Elige el día y confirma: ya está pagado.`;
+  else people.replaceChildren();
+  monthOffset = primerMesConPlazas();
+  clearDate();
+}
+async function usarVale(codigo) {
+  if (!codigo.trim()) { avisoVale('Escribe el código de tu vale.'); return; }
+  $('vale-usar').disabled = true;
+  try {
+    const r = await fetch('/api/vale?codigo=' + encodeURIComponent(codigo.trim()));
+    const d = await r.json().catch(() => ({}));
+    if (d.error === 'LOCAL') { // copia local: se acepta cualquier código, con los datos de la tarjeta de prueba
+      let demo = {}; try { demo = JSON.parse(sessionStorage.getItem('simo-vale-demo')) || {}; } catch { /* sin datos */ }
+      ponerVale({ codigo, de: demo.de || 'Marta', personas: Number(demo.personas) || 2 });
+    } else if (d.estado === 'activo') ponerVale(d);
+    else throw new Error({ canjeado: 'VALE_USADO', caducado: 'VALE_CADUCADO' }[d.estado] || d.error);
+  } catch (e) {
+    $('vale-box').open = true;
+    $('vale-codigo').value = codigo;
+    if (ERRORES[e.message]) { try { sessionStorage.removeItem('simo-vale'); } catch { /* modo privado */ } }
+    avisoVale(ERRORES[e.message] || 'No hemos podido comprobar el vale. Inténtalo de nuevo.');
+  }
+  $('vale-usar').disabled = false;
+}
+$('vale-usar').addEventListener('click', () => usarVale($('vale-codigo').value));
+$('vale-codigo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); usarVale(e.target.value); } });
+$('vale-quitar').addEventListener('click', () => ponerVale(null));
 
 $('booking-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -214,6 +262,15 @@ $('booking-form').addEventListener('submit', async event => {
   const btn = $('pay-button');
   btn.disabled = true;
   try {
+    if (vale) {
+      const r = await fetch('/api/canjear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: vale.codigo, fecha: selectedDate, nombre, email }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) throw new Error(d.error || 'ERROR');
+      try { sessionStorage.removeItem('simo-vale'); } catch { /* modo privado */ }
+      if (window.simoUmami) window.simoUmami('Vale canjeado', { personas: vale.personas });
+      setTimeout(() => { window.location.href = d.url; }, 300);
+      return;
+    }
     const res = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -232,11 +289,11 @@ $('booking-form').addEventListener('submit', async event => {
       // Copia local: no hay Stripe. Se simula el pago y se pasa a elegir telas, para ver el recorrido.
       const ses = sesion(selectedDate, modalidad);
       const q = new URLSearchParams({ demo: '1', personas: people.value, fecha: selectedDate, modalidad, horario: ses ? ses.horario : '' });
-      showToast('Pago simulado (localhost): no se cobra nada. Pasando a elegir telas…', 2500);
+      showToast((vale ? 'Reserva simulada (localhost).' : 'Pago simulado (localhost): no se cobra nada.') + ' Pasando a elegir telas…', 2500);
       setTimeout(() => { location.href = 'telas.html?' + q; }, 1500);
       return;
     }
-    showToast(ERRORES[err.message] ||'No se ha podido iniciar el pago. Inténtalo de nuevo o escríbenos.');
+    showToast(ERRORES[err.message] || `No se ha podido ${vale ? 'confirmar la fecha' : 'iniciar el pago'}. Inténtalo de nuevo o escríbenos.`);
     if (err.message === 'SIN_PLAZAS') fetchAvailability(iso(nowY, nowM, 1), MAX_DATE);
     btn.disabled = false;
   }
@@ -247,3 +304,5 @@ $('legend-text').textContent = MODALIDADES[modalidad].leyenda;
 monthOffset = primerMesConPlazas();
 clearDate();
 fetchAvailability(iso(nowY, nowM, 1), MAX_DATE);
+// Se llega desde la tarjeta («Elegir mi fecha») con el código guardado.
+try { const c = sessionStorage.getItem('simo-vale'); if (c) usarVale(c); } catch { /* modo privado */ }
