@@ -1,5 +1,5 @@
 'use strict';
-import { precioBolso, ofertaActiva } from './precios.mjs';
+import { precioBolso, ofertaActiva, FIJOS } from './precios.mjs';
 
 /* Black Friday: la banda y el aviso solo se ven esos días (o con ?probar-oferta fuera de la web real). */
 (() => {
@@ -483,6 +483,25 @@ function pintarCarritoCuenta() {
   const n = leerCarrito().reduce((s, i) => s + (i.cantidad || 1), 0);
   document.querySelectorAll('.carrito-n').forEach(el => { el.textContent = n; el.hidden = !n; });
 }
+
+/* ====== Modelos fijos: se compran tal cual, sin diseñar ====== */
+function anadirFijo(id) {
+  const m = FIJOS[id], c = leerCarrito(), ya = c.find(it => it.d && it.d.fijo === id);
+  if (!m) return false;
+  if (ya) ya.cantidad = Math.min(10, ya.cantidad + 1);
+  else c.push({ id: Date.now().toString(36), d: { fijo: id }, precio: m.precio, cantidad: 1, titulo: `Bolso SIMO · ${m.nombre}`, lineas: [m.nombre, m.detalle], detalles: [], notas: '' });
+  const ok = guardarCarrito(c);
+  if (ok) { pintarCarritoCuenta(); window.simoUmami?.('Modelo fijo', { modelo: id }); }
+  else $('modelos-aviso').textContent = 'No se ha podido guardar el carrito en este navegador.';
+  return ok;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-comprar],[data-alcarrito]'); if (!b) return;
+  const id = b.dataset.comprar || b.dataset.alcarrito;
+  if (!anadirFijo(id)) return;
+  if (b.dataset.comprar) { location.href = 'carrito.html'; return; }
+  $('modelos-aviso').innerHTML = `<b>${esc(FIJOS[id].nombre)}</b> está en el carrito. <a href="carrito.html" style="text-decoration:underline">Ver el carrito</a>`;
+});
 
 /* ====== Tachuelas: catálogo, resumen y arrastre ====== */
 

@@ -1,6 +1,6 @@
 import { json, stripePost } from './_shared.mjs';
 import { getStore } from '@netlify/blobs';
-import { precioBolso, envioPedido, OFERTA, ofertaActiva, descuentosOferta } from '../../precios.mjs';
+import { precioBolso, modeloFijo, envioPedido, OFERTA, ofertaActiva, descuentosOferta } from '../../precios.mjs';
 
 /* Carrito de bolsos → pago en Stripe Checkout.
    El precio de cada bolso y el envío se calculan AQUÍ con la tarifa (precios.mjs), nunca con lo que mande el navegador.
@@ -43,12 +43,13 @@ export default async (req) => {
 
     bolsos.forEach((b, i) => {
       const { precio, cantidad } = filas[i];
-      const d = b.d, medidas = d.tamano === 'ordenador' ? ` ${corto(d.medW, 5)}×${corto(d.medH, 5)} cm` : '';
-      const nombre = `Bolso SIMO · ${d.tamano === 'ordenador' ? 'Funda ordenador/iPad' + medidas : d.tamano.replace('x', ' × ') + ' cm'}`;
+      const d = b.d, fijo = modeloFijo(d), medidas = d.tamano === 'ordenador' ? ` ${corto(d.medW, 5)}×${corto(d.medH, 5)} cm` : '';
+      const nombre = fijo ? `Bolso SIMO · ${fijo.nombre}` : `Bolso SIMO · ${d.tamano === 'ordenador' ? 'Funda ordenador/iPad' + medidas : d.tamano.replace('x', ' × ') + ' cm'}`;
       const enteras = cantidad - rebajadas[i];
       if (enteras) line_items.push({ quantity: enteras, price_data: { currency: 'eur', unit_amount: Math.round(precio * 100), product_data: { name: nombre } } });
       if (rebajadas[i]) line_items.push({ quantity: rebajadas[i], price_data: { currency: 'eur', unit_amount: Math.round(precio * 100) - Math.round(precio * 50),
         product_data: { name: `${nombre} · ${OFERTA.nombre}: ${OFERTA.texto}` } } });
+      if (fijo) { metadata[`b${i + 1}`] = `${cantidad}× · MODELO FIJO: ${fijo.nombre} (${fijo.detalle}) · ${precio}€`; return; }
       // Diseño para Simone (Stripe admite 500 caracteres por dato)
       metadata[`b${i + 1}`] = corto([`${cantidad}×`, d.tamano + medidas, `tela:${d.tela}`, d.telaBase && d.telaBase !== 'igual' ? `base:${d.telaBase}` : '',
         d.cinta !== 'ninguna' ? `cinta:${d.cinta}(${d.cintaPos})` : '', d.flecos !== 'ninguno' ? `flecos:${d.flecos}(${d.flecosForma})` : '',

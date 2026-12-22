@@ -1,4 +1,4 @@
-import { precioBolso, envioPedido, PAISES_ENVIO, OFERTA, ofertaActiva, descuentosOferta } from './precios.mjs';
+import { precioBolso, modeloFijo, envioPedido, PAISES_ENVIO, OFERTA, ofertaActiva, descuentosOferta } from './precios.mjs';
 
 /* Carrito de bolsos SIMO: se guarda en este navegador (localStorage) hasta que se paga. */
 const CARRITO = 'simo-carrito';
@@ -36,7 +36,7 @@ function pintar() {
   $('lista').innerHTML = c.map((it, i) => {
     let precio; try { precio = precioBolso(it.d); } catch { precio = null; }
     return `<article class="item">
-      <div class="mini" aria-hidden="true">${it.svg || ''}</div>
+      <div class="mini" aria-hidden="true">${modeloFijo(it.d) ? `<img src="${modeloFijo(it.d).img}" alt="">` : it.svg || ''}</div>
       <div><h3>${esc(it.titulo)}</h3>
         <ul>${(it.lineas || []).slice(1).map(l => `<li>${esc(l)}</li>`).join('')}${(it.detalles || []).map(([n, v]) => `<li>${esc(n)}: ${esc(v)}</li>`).join('')}</ul>
         ${it.notas ? `<p class="nota">«${esc(it.notas)}»</p>` : ''}
@@ -45,6 +45,12 @@ function pintar() {
           <button type="button" class="quitar" data-quitar="${i}">Quitar</button></div>
       </div></article>`;
   }).join('');
+  // La casilla depende de lo que se compra: los modelos fijos sí se pueden devolver; los diseñados a medida, no.
+  const fijos = c.some(it => modeloFijo(it.d)), medida = c.some(it => !modeloFijo(it.d));
+  const plazo = 'se envían en 3 a 7 días laborables a la Península (a otros destinos, unos días más)';
+  $('acepto-txt').textContent = !fijos ? `Entiendo que son bolsos a medida: se hacen y ${plazo} y, por estar hechos a medida, no se pueden devolver por desistimiento.`
+    : !medida ? `Entiendo que los bolsos ${plazo} y que tengo 14 días naturales desde que los reciba para devolverlos.`
+    : `Entiendo que los bolsos ${plazo}. Los modelos fijos se pueden devolver en 14 días naturales desde que los reciba; los diseñados a medida no se pueden devolver por desistimiento.`;
   pintarTotales();
 }
 

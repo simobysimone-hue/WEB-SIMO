@@ -113,9 +113,20 @@ export function descuentosOferta(precios) {
 export const precioTachas =n =>n ? TACH_BASE + Math.max(0, n - TACH_INCLUIDAS) * TACH_EXTRA : 0;
 const cintaExtra = id => id === 'ninguna' ? 0 : id.startsWith('tela-') ? (id !== 'tela-vaca' && id.slice(5) in TELA_EXTRA ? CINTA_TELA : null) : (CINTA_EXTRA[id] ?? null);
 
-/* Comprueba un diseño y devuelve su precio en euros (o lanza un error si algo no existe). */
+/* Modelos fijos: bolsos ya diseñados que se compran tal cual, sin pasar por el diseñador.
+   En el carrito van como { fijo: 'negro' }. Si cambia un precio, se cambia SOLO aquí. */
+export const FIJOS = {
+  negro: { nombre: 'Negro', precio: 49.99, img: 'img/fijo-negro.webp', detalle: 'Cinta de lentejuelas doradas y tachuelas doradas' },
+  marron: { nombre: 'Marrón', precio: 49.99, img: 'img/fijo-marron.webp', detalle: 'Cinta de serpiente, tachuelas y flecos marrones' },
+  serpiente: { nombre: 'Serpiente dorada', precio: 44.99, img: 'img/fijo-serpiente.webp', detalle: 'Serpiente dorada con flecos a juego' },
+  rojo: { nombre: 'Rojo', precio: 44.99, img: 'img/fijo-rojo.webp', detalle: 'Tachuelas plateadas y flecos rojos' }
+};
+export const modeloFijo = d => d && typeof d.fijo === 'string' && Object.hasOwn(FIJOS, d.fijo) ? FIJOS[d.fijo] : null;
+
+/* Comprueba un diseño (o un modelo fijo) y devuelve su precio en euros (o lanza un error si algo no existe). */
 export function precioBolso(d) {
   const err = m => { throw new Error('DISENO_INVALIDO: ' + m); };
+  if (d.fijo !== undefined) return modeloFijo(d) ? FIJOS[d.fijo].precio : err('modelo');
   if (!(d.tamano in TAMANOS)) err('tamaño');
   if (d.tamano === 'ordenador') {
     const w = parseFloat(String(d.medW).replace(',', '.')), h = parseFloat(String(d.medH).replace(',', '.'));
