@@ -1,5 +1,5 @@
 'use strict';
-import { precioBolso, ofertaActiva } from './precios.mjs';
+import { precioBolso, ofertaActiva, FIJOS, UNIDADES_FIJOS } from './precios.mjs';
 
 /* Black Friday: la banda y el aviso solo se ven esos días (o con ?probar-oferta fuera de la web real). */
 (() => {
@@ -483,6 +483,41 @@ function pintarCarritoCuenta() {
   const n = leerCarrito().reduce((s, i) => s + (i.cantidad || 1), 0);
   document.querySelectorAll('.carrito-n').forEach(el => { el.textContent = n; el.hidden = !n; });
 }
+
+/* ====== Modelos fijos: se compran tal cual, sin diseñar ====== */
+let quedan = { ...UNIDADES_FIJOS };
+fetch('/api/modelos').then(r => r.ok ? r.json() : Promise.reject()).then(q => {
+  if (q.error) return;
+  quedan = q;
+  document.querySelectorAll('.modelo').forEach(el => {
+    const b = el.querySelector('[data-comprar]'), n = q[b.dataset.comprar], q1 = el.querySelector('.quedan');
+    if (typeof n !== 'number') return;
+    q1.hidden = false; q1.textContent = n === 0 ? 'Agotado' : n === 1 ? 'Queda 1' : `Quedan ${n}`;
+    if (n === 0) { el.classList.add('agotado'); b.disabled = true; b.textContent = 'Agotado'; el.querySelector('[data-alcarrito]').hidden = true; }
+  });
+}).catch(() => { /* sin servidor: las unidades se comprueban al pagar */ });
+function anadirFijo(id, comprar) {
+  const m = FIJOS[id], c = leerCarrito(), ya = c.find(it => it.d && it.d.fijo === id);
+  if (!m) return false;
+  if ((ya ? ya.cantidad : 0) >= quedan[id]) {
+    if (comprar && ya) return true; // ya están todos en el carrito: se va a pagar
+    $('modelos-aviso').innerHTML = quedan[id] ? `Ya tienes en el carrito todas las unidades que quedan de <b>${esc(m.nombre)}</b>. <a href="carrito.html" style="text-decoration:underline">Ver el carrito</a>` : `<b>${esc(m.nombre)}</b> está agotado.`;
+    return false;
+  }
+  if (ya) ya.cantidad += 1;
+  else c.push({ id: Date.now().toString(36), d: { fijo: id }, precio: m.precio, cantidad: 1, titulo: `Bolso SIMO · ${m.nombre}`, lineas: [m.nombre, m.detalle], detalles: [], notas: '' });
+  const ok = guardarCarrito(c);
+  if (ok) { pintarCarritoCuenta(); window.simoUmami?.('Modelo fijo', { modelo: id }); }
+  else $('modelos-aviso').textContent = 'No se ha podido guardar el carrito en este navegador.';
+  return ok;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-comprar],[data-alcarrito]'); if (!b) return;
+  const id = b.dataset.comprar || b.dataset.alcarrito;
+  if (!anadirFijo(id, !!b.dataset.comprar)) return;
+  if (b.dataset.comprar) { location.href = 'carrito.html'; return; }
+  $('modelos-aviso').innerHTML = `<b>${esc(FIJOS[id].nombre)}</b> está en el carrito. <a href="carrito.html" style="text-decoration:underline">Ver el carrito</a>`;
+});
 
 /* ====== Tachuelas: catálogo, resumen y arrastre ====== */
 

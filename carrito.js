@@ -1,4 +1,4 @@
-import { precioBolso, envioPedido, PAISES_ENVIO, OFERTA, ofertaActiva, descuentosOferta } from './precios.mjs';
+import { precioBolso, modeloFijo, UNIDADES_FIJOS, FIJOS, envioPedido, PAISES_ENVIO, OFERTA, ofertaActiva, descuentosOferta } from './precios.mjs';
 
 /* Carrito de bolsos SIMO: se guarda en este navegador (localStorage) hasta que se paga. */
 const CARRITO = 'simo-carrito';
@@ -36,7 +36,7 @@ function pintar() {
   $('lista').innerHTML = c.map((it, i) => {
     let precio; try { precio = precioBolso(it.d); } catch { precio = null; }
     return `<article class="item">
-      <div class="mini" aria-hidden="true">${it.svg || ''}</div>
+      <div class="mini" aria-hidden="true">${modeloFijo(it.d) ? `<img src="${modeloFijo(it.d).img}" alt="">` : it.svg || ''}</div>
       <div><h3>${esc(it.titulo)}</h3>
         <ul>${(it.lineas || []).slice(1).map(l => `<li>${esc(l)}</li>`).join('')}${(it.detalles || []).map(([n, v]) => `<li>${esc(n)}: ${esc(v)}</li>`).join('')}</ul>
         ${it.notas ? `<p class="nota">«${esc(it.notas)}»</p>` : ''}
@@ -45,6 +45,12 @@ function pintar() {
           <button type="button" class="quitar" data-quitar="${i}">Quitar</button></div>
       </div></article>`;
   }).join('');
+  // La casilla depende de lo que se compra: los modelos fijos sí se pueden devolver; los diseñados a medida, no.
+  const fijos = c.some(it => modeloFijo(it.d)), medida = c.some(it => !modeloFijo(it.d));
+  const plazo = 'se envían en 3 a 7 días laborables a la Península (a otros destinos, unos días más)';
+  $('acepto-txt').textContent = !fijos ? `Entiendo que son bolsos a medida: se hacen y ${plazo} y, por estar hechos a medida, no se pueden devolver por desistimiento.`
+    : !medida ? `Entiendo que los bolsos ${plazo} y que tengo 14 días naturales desde que los reciba para devolverlos, pagando yo el envío de vuelta.`
+    : `Entiendo que los bolsos ${plazo}. Los modelos fijos se pueden devolver en 14 días naturales desde que los reciba, pagando yo el envío de vuelta; los diseñados a medida no se pueden devolver por desistimiento.`;
   pintarTotales();
 }
 
@@ -69,10 +75,31 @@ function pintarTotales() {
   else $('aviso').hidden = true;
 }
 
+// Unidades que quedan de los modelos fijos (el servidor lo vuelve a comprobar al pagar).
+let quedan = { ...UNIDADES_FIJOS };
+const maximo = it => modeloFijo(it.d) ? quedan[it.d.fijo] : 10;
+function ajustarUnidades(q) {
+  if (q && !q.error) quedan = { ...quedan, ...q };
+  const c = leer(), cambios = [];
+  const nuevo = c.filter(it => {
+    const m = maximo(it);
+    if (!modeloFijo(it.d) || it.cantidad <= m) return true;
+    cambios.push(m ? `De ${FIJOS[it.d.fijo].nombre} ${m === 1 ? 'solo queda 1' : `solo quedan ${m}`}.` : `${FIJOS[it.d.fijo].nombre} está agotado y lo hemos quitado del carrito.`);
+    it.cantidad = m; return m > 0;
+  });
+  if (cambios.length) { guardar(nuevo); pintar(); $('aviso-unidades').textContent = cambios.join(' '); $('aviso-unidades').hidden = false; }
+  return cambios.length > 0;
+}
+
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const c = leer(), d = b.dataset;
-  if (d.mas) { c[+d.mas].cantidad = Math.min(10, c[+d.mas].cantidad + 1); }
+  if (d.mas || d.menos || d.quitar) $('aviso-unidades').hidden = true;
+  if (d.mas) {
+    const it = c[+d.mas], m = maximo(it);
+    if (it.cantidad >= m && modeloFijo(it.d)) { $('aviso-unidades').textContent = `No quedan más unidades de ${FIJOS[it.d.fijo].nombre}.`; $('aviso-unidades').hidden = false; return; }
+    it.cantidad = Math.min(m, it.cantidad + 1);
+  }
   else if (d.menos) { c[+d.menos].cantidad = Math.max(1, c[+d.menos].cantidad - 1); }
   else if (d.quitar) { c.splice(+d.quitar, 1); }
   else return;
@@ -92,6 +119,7 @@ $('pagar').addEventListener('click', async () => {
     const res = await fetch('/api/pedido', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ envio: datos, bolsos: leer().map(it => ({ d: it.d, cantidad: it.cantidad, notas: it.notas || '', detalles: it.detalles || [], foto: it.foto || null })), probarOferta: PRUEBA_OFERTA, ...(window.simoOrigen ? window.simoOrigen() : {}) }) });
     const r = await res.json().catch(() => ({}));
+    if (r.error === 'SIN_UNIDADES') { ajustarUnidades(r.quedan); btn.disabled = false; $('aviso-unidades').scrollIntoView({ block: 'center' }); return; }
     if (!res.ok || !r.url) throw new Error(r.error || 'ERROR');
     // Estadísticas: inicio del pago (Umami sin cookies; Meta solo si se aceptaron las cookies)
     const c = leer(), unidades = c.reduce((s, it) => s + it.cantidad, 0);
@@ -109,3 +137,5 @@ $('pagar').addEventListener('click', async () => {
 });
 
 pintar();
+
+if (leer().some(it => modeloFijo(it.d))) fetch('/api/modelos').then(r => r.ok ? r.json() : null).then(ajustarUnidades).catch(() => {});

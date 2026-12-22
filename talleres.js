@@ -6,17 +6,17 @@
    Las fechas y precios deben coincidir con netlify/functions/_shared.mjs. */
 
 const MIN_DATE = '2026-10-23';
-const MAX_DATE = '2026-12-31';
+const MAX_DATE = '2027-02-28';
 const CAMBIO = '2026-11-20';
+const FIN_2026 = '2026-12-26', INICIO_2027 = '2027-01-08'; // entre medias no hay talleres
 const SIN_TALLER = ['2026-12-25'];
 // Cerradas a mano: salen como completas. 'fecha' cierra el día entero; 'fecha|modalidad', solo esa sesión. Igual en _shared.mjs.
-const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-11', '2026-12-12', '2026-12-19', '2026-12-26|customiza'];
+const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-11', '2026-12-12', '2026-12-19', '2026-12-26'];
 const cerrada = (fecha, mod) => CERRADAS.includes(fecha) || CERRADAS.includes(fecha + '|' + mod);
 const MODALIDADES = {
-  crea: { nombre: 'Crea tu SIMO', leyenda: 'Crea tu SIMO: sábados de 16:00 a 20:00 · grupos de 8' },
-  customiza: { nombre: 'Customiza tu SIMO', leyenda: 'Customiza tu SIMO: viernes de 17:00 a 19:30 y sábados de 11:30 a 14:00 · grupos de 20' }
+  customiza: { nombre: 'Customiza tu SIMO', leyenda: 'Customiza tu SIMO: viernes y sábados de 17:00 a 19:30 · grupos de 20' }
 };
-const PRECIO_BASE = { crea: 7499, customiza: 5499 };
+const PRECIO_BASE = { customiza: 5499 };
 
 /* Black Friday: 20 % en las reservas pagadas del 26 al 29 de noviembre (hora de Madrid).
    Debe coincidir con OFERTA y OFERTA_TALLERES de precios.mjs. El precio de verdad lo calcula el servidor.
@@ -34,7 +34,7 @@ const BF_ON = (() => {
   return (hoy >= BF.desde && hoy <= BF.hasta) || BF_PRUEBA;
 })();
 const precioFinal = centimos => BF_ON ? Math.round(centimos * (1 - BF.descuento)) : centimos;
-const CAPACIDAD_BASE = { crea: 8, customiza: 20 };
+const CAPACIDAD_BASE = { customiza: 20 };
 
 function sesionesDe(fecha) {
   if (fecha < MIN_DATE || fecha > MAX_DATE || SIN_TALLER.includes(fecha)) return [];
@@ -43,12 +43,14 @@ function sesionesDe(fecha) {
     if (dow !== 5 && dow !== 6) return [];
     return [{ modalidad: 'crea', hora: '17:00', horario: '17:00–20:00', precio: 5499, capacidad: 8 }];
   }
+  if (fecha > FIN_2026 && fecha < INICIO_2027) return [];
+  if (fecha >= INICIO_2027) return dow === 5 || dow === 6 ? [{ modalidad: 'customiza', hora: '17:00', horario: '17:00–19:30', precio: 5499, capacidad: 20 }] : [];
   const out = [];
-  // Viernes: Customiza 17:00–19:30. Sábados: Customiza 11:30–14:00 y Crea 16:00–20:00.
+  // Hasta el 26/12/2026: viernes 17:00–19:30 y sábados 11:30–14:00.
   if (dow === 5) out.push({ modalidad: 'customiza', hora: '17:00', horario: '17:00–19:30', precio: 5499, capacidad: 20 });
   if (dow === 6) {
     out.push({ modalidad: 'customiza', hora: '11:30', horario: '11:30–14:00', precio: 5499, capacidad: 20 });
-    out.push({ modalidad: 'crea', hora: '16:00', horario: '16:00–20:00', precio: 7499, capacidad: 8 });
+
   }
   return out;
 }
@@ -65,7 +67,7 @@ const today = new Date(); today.setHours(0, 0, 0, 0);
 const nowY = today.getFullYear(), nowM = today.getMonth();
 let monthOffset = 0;
 let selectedDate = null;
-let modalidad = 'crea';
+const modalidad = 'customiza'; // único taller desde enero de 2027
 let availability = {}; // 'YYYY-MM-DD|modalidad' -> plazas ya reservadas
 
 function libres(fecha, mod = modalidad) {
@@ -166,11 +168,14 @@ function updateTotal() {
   if (antes) { antes.hidden = !BF_ON; antes.textContent = money.format(n * base / 100); }
 }
 
-function setModalidad(mod) {
-  modalidad = mod === 'customiza' ? 'customiza' : 'crea';
-  document.querySelectorAll('input[name="modalidad"]').forEach(r => { r.checked = r.value === modalidad; });
-  $('legend-text').textContent = MODALIDADES[modalidad].leyenda;
-  if (selectedDate && libres(selectedDate) > 0) selectDate(selectedDate); else clearDate();
+/* El calendario se abre en el primer mes que tenga alguna fecha libre. */
+function primerMesConPlazas() {
+  const hoy = iso(nowY, nowM, today.getDate());
+  for (let k = 0; ; k++) {
+    const b = new Date(nowY, nowM + k, 1), y = b.getFullYear(), m = b.getMonth();
+    if (iso(y, m, 1) > MAX_DATE) return 0;
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) if (iso(y, m, d) >= hoy && libres(iso(y, m, d)) > 0) return k;
+  }
 }
 
 let toastTimer = null;
@@ -197,8 +202,7 @@ $('next-month').addEventListener('click', () => { monthOffset++; renderCalendar(
 $('people-minus').addEventListener('click', () => { people.value = String(Math.max(1, Number(people.value) - 1)); updateTotal(); });
 $('people-plus').addEventListener('click', () => { people.value = String(Math.min(people.options.length, Number(people.value) + 1)); updateTotal(); });
 people.addEventListener('change', updateTotal);
-document.querySelectorAll('input[name="modalidad"]').forEach(r => r.addEventListener('change', () => setModalidad(r.value)));
-document.querySelectorAll('[data-reservar]').forEach(a => a.addEventListener('click', () => setModalidad(a.dataset.reservar)));
+
 
 $('booking-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -239,5 +243,7 @@ $('booking-form').addEventListener('submit', async event => {
 });
 
 if (BF_ON) { const banda = $('oferta-banda'); if (banda) banda.hidden = false; }
-setModalidad(new URLSearchParams(location.search).get('taller') === 'customiza' ? 'customiza' : 'crea');
+$('legend-text').textContent = MODALIDADES[modalidad].leyenda;
+monthOffset = primerMesConPlazas();
+clearDate();
 fetchAvailability(iso(nowY, nowM, 1), MAX_DATE);

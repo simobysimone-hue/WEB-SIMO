@@ -1,20 +1,24 @@
 // Lógica compartida de las funciones SIMO para Netlify (sin estado local:
 // Stripe es la fuente de verdad de reservas, plazas e idempotencia de correo).
 import nodemailer from 'nodemailer';
+import { UNIDADES_FIJOS } from '../../precios.mjs';
 
 export const MIN_DATE = '2026-10-23';
-export const MAX_DATE = '2026-12-31';
+export const MAX_DATE = '2027-02-28';
 
 /* ---- Modalidades y calendario ----
    Desde el 20/11/2026 hay dos modalidades:
    - Crea tu SIMO: sábados 16:00–20:00, 4 h, 74,99 €, 8 plazas.
    - Customiza tu SIMO: viernes 17:00–19:30 y sábados 11:30–14:00, 2 h 30 min, 54,99 €, 20 plazas.
+   Desde el 8/1/2027 solo hay Customiza tu SIMO: viernes y sábados 17:00–19:30, 54,99 €, 20 plazas.
+   Del 27/12/2026 al 7/1/2027 no hay talleres. Las sesiones de Crea se conservan por las reservas ya pagadas.
    Antes del 20/11 se mantiene el formato antiguo (Crea tu SIMO, 17:00–20:00, 54,99 €). */
 export const CAMBIO = '2026-11-20';
+export const FIN_2026 = '2026-12-26', INICIO_2027 = '2027-01-08';
 export const SIN_TALLER = ['2026-12-25'];
 /* Sesiones cerradas a mano para nuevas reservas (salen como completas).
    'AAAA-MM-DD' cierra el día entero; 'AAAA-MM-DD|crea' o '|customiza', solo esa sesión. Igual en talleres.js. */
-export const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-11', '2026-12-12', '2026-12-19', '2026-12-26|customiza'];
+export const CERRADAS = ['2026-10-31', '2026-11-13', '2026-11-14', '2026-11-20', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-11', '2026-12-12', '2026-12-19', '2026-12-26'];
 export const cerrada = (fecha, modalidad) => CERRADAS.includes(fecha) || CERRADAS.includes(fecha + '|' + modalidad);
 export const MODALIDADES = {
   crea: { nombre: 'Crea tu SIMO' },
@@ -44,6 +48,9 @@ export function sesionesDe(fecha) {
     if (dow !== 5 && dow !== 6) return [];
     return [{ modalidad: 'crea', hora: '17:00', horario: '17:00–20:00', duracion: '3 h', precio: 5499, capacidad: 8 }];
   }
+  if (fecha > FIN_2026 && fecha < INICIO_2027) return [];
+  if (fecha >= INICIO_2027) return dow === 5 || dow === 6
+    ? [{ modalidad: 'customiza', hora: '17:00', horario: '17:00–19:30', duracion: '2 h 30 min', precio: 5499, capacidad: 20 }] : [];
   const out = [];
   // Viernes: Customiza 17:00–19:30. Sábados: Customiza 11:30–14:00 y Crea 16:00–20:00.
   if (dow === 5) out.push({ modalidad: 'customiza', hora: '17:00', horario: '17:00–19:30', duracion: '2 h 30 min', precio: 5499, capacidad: 20 });
@@ -110,14 +117,14 @@ export async function stripeGet(endpoint) {
 
 /* Todos los cobros válidos de Stripe (pagados y sin devolución), recorriendo todas las páginas.
    Cada elemento trae { ch, pi }: el cobro y su PaymentIntent con la metadata. */
-export async function cobrosValidos() {
+export async function cobrosValidos({ conDevolucionParcial = false } = {}) {
   const lista = [], vistos = new Set();
   let cursor = '';
   do {
     const r = await stripeGet(`charges?limit=100&expand[]=data.payment_intent${cursor ? `&starting_after=${cursor}` : ''}`);
     const datos = r.data || [];
     for (const ch of datos) {
-      if (ch.status !== 'succeeded' || ch.amount_refunded) continue;
+      if (ch.status !== 'succeeded' || (conDevolucionParcial ? ch.refunded : ch.amount_refunded)) continue;
       const pi = ch.payment_intent;
       if (!pi?.id || vistos.has(pi.id)) continue;
       vistos.add(pi.id);
@@ -126,6 +133,19 @@ export async function cobrosValidos() {
     cursor = r.has_more && datos.length ? datos[datos.length - 1].id : '';
   } while (cursor);
   return lista;
+}
+
+/* Unidades que quedan de cada modelo fijo: las hechas menos las pagadas. Cada pago las guarda en metadata.fijos ('negro:2,rojo:1').
+   Un pedido devuelto entero vuelve a sumar sus unidades; con una devolución parcial siguen contando como vendidas. */
+export async function quedanFijos() {
+  const quedan = { ...UNIDADES_FIJOS };
+  for (const { pi } of await cobrosValidos({ conDevolucionParcial: true })) {
+    for (const x of String(pi.metadata?.fijos || '').split(',')) {
+      const [id, n] = x.split(':');
+      if (Object.hasOwn(quedan, id)) quedan[id] = Math.max(0, quedan[id] - (Number(n) || 0));
+    }
+  }
+  return quedan;
 }
 
 /* Plazas reservadas de una sesión (fecha + modalidad).
@@ -171,7 +191,7 @@ export async function enviarPedidoBolsos({ session, piId }) {
     <h2 style="margin:0 0 6px">Nuevo pedido pagado · ${escHtml(total)} €</h2><p style="margin:0 0 16px;color:#555">Zona de envío: ${escHtml(m.zona || '')}</p>
     ${bolsos.map((b, i) => `<div style="border:1px solid #ddd;border-radius:8px;padding:12px;margin:0 0 12px">
       <p style="margin:0 0 8px"><b>Bolso ${i + 1}</b><br>${escHtml(b).replace(/\n\s*/g, '<br>')}</p>
-      ${fotos[i] ? `<img src="cid:bolso${i + 1}@simo" alt="Diseño del bolso ${i + 1}" style="width:100%;max-width:600px;border-radius:6px;display:block">` : '<p style="color:#999">(sin foto del diseño)</p>'}</div>`).join('')}
+      ${fotos[i] ? `<img src="cid:bolso${i + 1}@simo" alt="Diseño del bolso ${i + 1}" style="width:100%;max-width:600px;border-radius:6px;display:block">` : `<p style="color:#999">${b.includes('MODELO FIJO') ? '(modelo fijo de la web, sin diseño a medida)' : '(sin foto del diseño)'}</p>`}</div>`).join('')}
     <h3 style="margin:18px 0 6px">Enviar a</h3><p style="margin:0">${escHtml(direccion).replace(/\n/g, '<br>')}</p>
     <p style="color:#555;margin-top:14px">Email: ${escHtml(email)}<br>Pago Stripe: ${escHtml(piId || session.id)}</p></div>`;
   await mailer.sendMail({ from: `"SIMO web" <${MAIL_USER}>`, to: MAIL_USER, replyTo: email || undefined, subject: `Nuevo pedido de bolsos · ${sh.name || email}`, text: texto, html, attachments });
